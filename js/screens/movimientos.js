@@ -36,6 +36,12 @@ App.screens = App.screens || {};
     return t;
   }
 
+  function isLoan(id) {
+    if (!id) return false;
+    if (S() && typeof S().isLoanCategory === "function") return !!S().isLoanCategory(id);
+    return /^prestamo_/.test(String(id));
+  }
+
   function filtersActive() { return !!(filters.type || filters.categoryId || filters.accountId); }
 
   function accName(id) {
@@ -84,7 +90,7 @@ App.screens = App.screens || {};
     if (filters.type && t.type !== filters.type) return false;
     if (filters.categoryId && t.categoryId !== filters.categoryId) return false;
     if (filters.accountId && t.accountId !== filters.accountId && t.toAccountId !== filters.accountId) return false;
-    return matchesQuery([t.note, catName(t.categoryId), accName(t.accountId), accName(t.toAccountId)]);
+    return matchesQuery([t.note, catName(t.categoryId), accName(t.accountId), accName(t.toAccountId), t.person]);
   }
 
   function matchRec(x) {
@@ -155,7 +161,7 @@ App.screens = App.screens || {};
     var listBox = h("div", { class: "mv-list" });
 
     var searchInput = h("input", {
-      type: "search", placeholder: "Buscar por nota, categoría o cuenta",
+      type: "search", placeholder: "Buscar por nota, categoría, cuenta o persona",
       autocomplete: "off", "aria-label": "Buscar movimientos"
     });
     searchInput.value = query;
@@ -334,12 +340,19 @@ App.screens = App.screens || {};
     } else {
       var cat = t.categoryId ? store.category(t.categoryId) : null;
       badge = UI.catBadge(cat, 42);
-      title = h("div", { class: "list-title" }, cat ? cat.name : (t.note || "Sin categoría"));
+      var inc = t.type === "income";
+      var loan = isLoan(t.categoryId);
       var parts = [];
-      if (cat && t.note) parts.push(t.note);
+      if (loan) {
+        title = h("div", { class: "list-title" }, "Préstamo · " + (t.person || "Sin nombre"));
+        parts.push(inc ? "Pago recibido" : "Prestado");
+        if (t.note) parts.push(t.note);
+      } else {
+        title = h("div", { class: "list-title" }, cat ? cat.name : (t.note || "Sin categoría"));
+        if (cat && t.note) parts.push(t.note);
+      }
       parts.push(accName(t.accountId) || "Sin cuenta");
       sub = parts.join(" · ");
-      var inc = t.type === "income";
       amountEl = h("div", { class: "list-amount " + (inc ? "pos" : "neg") }, inc ? "+" + U.money(t.amount) : U.money(-t.amount));
     }
 
@@ -480,8 +493,13 @@ App.screens = App.screens || {};
       accountId: tx ? tx.accountId : (accounts.length ? accounts[0].id : ""),
       toAccountId: tx ? tx.toAccountId : "",
       date: tx ? tx.date : U.today(),
-      note: tx ? tx.note : ""
+      note: tx ? tx.note : "",
+      person: tx ? (tx.person || "") : String(opts.person || "")
     };
+    if (!tx && opts.categoryId && store.category(opts.categoryId)) {
+      f.categoryId = opts.categoryId;
+      if (!opts.type) f.type = store.category(opts.categoryId).kind === "income" ? "income" : "expense";
+    }
     if (f.type === "transfer" && !f.toAccountId) f.toAccountId = otherAccountId(f.accountId);
 
     var sheet;
@@ -498,7 +516,7 @@ App.screens = App.screens || {};
       return f.type === "expense" ? "Nuevo gasto" : f.type === "income" ? "Nuevo ingreso" : "Nueva transferencia";
     }
 
-    var money = UI.moneyInput({ value: tx ? tx.amount : 0, color: COLORS[f.type] });
+    var money = UI.moneyInput({ value: tx ? tx.amount : (Number(opts.amount) > 0 ? opts.amount : 0), color: COLORS[f.type] });
 
     var seg = h("div", { class: "segmented mv-type" }, ["expense", "income", "transfer"].map(function (t) {
       var b = h("button", { type: "button", class: f.type === t ? "active" : "", onclick: function () { setType(t); } }, TYPE_NAMES[t]);
@@ -523,7 +541,30 @@ App.screens = App.screens || {};
       renderDyn();
     }
 
+    // Campo "Persona" (solo con categoría de préstamo). Es persistente para no perder foco al repintar.
+    var personInput = h("input", {
+      class: "input", type: "text", list: "mv-persons", maxlength: "60", autocomplete: "off",
+      placeholder: "Nombre de la persona", "aria-label": "Persona"
+    });
+    personInput.value = f.person;
+    personInput.addEventListener("input", function () { f.person = personInput.value; });
+    var personHelp = h("div", { class: "mv-help" });
+    var personList = h("datalist", { id: "mv-persons" });
+    var personField = h("div", { class: "field mv-person", hidden: true },
+      h("span", { class: "label" }, "Persona"), personInput, personHelp, personList);
+
+    function updatePerson() {
+      var show = f.type !== "transfer" && isLoan(f.categoryId);
+      personField.hidden = !show;
+      if (!show) return;
+      personHelp.textContent = f.type === "income" ? "¿Quién te paga?" : "¿A quién le prestas?";
+      personList.innerHTML = "";
+      var names = (typeof store.personNames === "function" ? store.personNames() : []) || [];
+      names.forEach(function (n) { personList.appendChild(h("option", { value: n })); });
+    }
+
     function renderDyn() {
+      updatePerson();
       dyn.innerHTML = "";
 
       // Categorías
@@ -611,6 +652,17 @@ App.screens = App.screens || {};
         toAccountId: f.type === "transfer" ? f.toAccountId : "",
         note: String(f.note || "").trim()
       };
+      if (f.type !== "transfer") {
+        var person = String(f.person || "").trim();
+        if (isLoan(f.categoryId)) {
+          if (!person) { UI.toast("Escribe el nombre de la persona"); personInput.focus(); return; }
+          data.person = person;
+        } else if (editing) {
+          data.person = "";
+        }
+      } else if (editing) {
+        data.person = "";
+      }
       if (f.type === "transfer") {
         if (!f.accountId || !f.toAccountId) { UI.toast("Elige las cuentas de origen y destino"); return; }
         if (f.accountId === f.toAccountId) { UI.toast("Las cuentas deben ser distintas"); return; }
@@ -637,6 +689,7 @@ App.screens = App.screens || {};
       seg,
       h("div", { class: "mv-money" }, money),
       dyn,
+      personField,
       h("div", { class: "field" }, h("span", { class: "label" }, "Fecha"), dateInput),
       h("div", { class: "field" }, h("span", { class: "label" }, "Nota"), noteInput),
       h("button", { class: "btn btn-primary", type: "button", onclick: save }, editing ? "Guardar cambios" : "Guardar"),
@@ -649,6 +702,14 @@ App.screens = App.screens || {};
   }
 
   /* ---------- Registro ---------- */
+
+  // Abre el formulario ya rellenado desde cualquier pantalla (lo usa Metas > Préstamos)
+  App.openTxForm = function (o) {
+    o = o || {};
+    openForm({
+      type: o.type, categoryId: o.categoryId, person: o.person, amount: o.amount
+    });
+  };
 
   App.screens.movimientos = {
     render: function (root) {

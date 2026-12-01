@@ -14,6 +14,8 @@
 .st-empty { padding: 4px; }
 
 /* Categorías */
+.st-loans { margin-top: 12px; padding: 10px 14px; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); font-size: 13px; color: var(--muted); }
+.st-loans-label { font-weight: 800; color: var(--text); }
 .st-none { color: var(--muted); text-align: center; padding: 12px 0; }
 .st-cat { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .st-cat-main { flex: 1; min-width: 0; }

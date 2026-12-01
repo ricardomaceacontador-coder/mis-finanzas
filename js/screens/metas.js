@@ -13,7 +13,7 @@ App.screens = App.screens || {};
   var detail = false;     // false = vista previa (tarjetas grandes), true = lista compacta
   var rootEl = null;
 
-  var PALETTE = ["#8B6D3A", "#C9A54A", "#2E7D4F", "#1FA896", "#0B5CAB", "#8C7CE0", "#D9668A", "#C8694E", "#E0A030", "#5B4636"];
+  var PALETTE = ["#003366", "#2E8B57", "#8B6D3A", "#C9A54A", "#2E7D4F", "#1FA896", "#0B5CAB", "#8C7CE0", "#D9668A", "#C8694E", "#E0A030", "#5B4636"];
   var DEFAULT_COLOR = PALETTE[0];
 
   /* ---------- Helpers ---------- */
@@ -43,7 +43,7 @@ App.screens = App.screens || {};
 
   function gradientFor(color) {
     var c = safeColor(color);
-    return "linear-gradient(145deg, " + c + ", #1E1712)";
+    return "linear-gradient(145deg, " + c + ", #000000)";
   }
 
   /** Aporte mensual sugerido o estado de la fecha límite. */
@@ -437,13 +437,166 @@ App.screens = App.screens || {};
 
   function loanRemaining(l) { return Math.max(0, (l.amount || 0) - (l.paid || 0)); }
 
+  /* ---------- Personas que te deben (v1.4) ---------- */
+
+  var AVATAR_COLORS = ["#6B7FA6", "#8B6D3A", "#2E7D4F", "#1FA896", "#0B5CAB", "#8C7CE0", "#D9668A", "#C8694E", "#B8862B", "#5B4636"];
+
+  function avatarColor(name) {
+    var s = String(name || "").toLowerCase(), hash = 0;
+    for (var i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) % 100003;
+    return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  }
+
+  function avatar(name, size) {
+    return h("span", {
+      class: "person-avatar",
+      style: "width:" + size + "px;height:" + size + "px;background:" + avatarColor(name) + ";font-size:" + Math.round(size * 0.38) + "px"
+    }, U.initials(name));
+  }
+
+  function getPeople() {
+    try {
+      if (typeof S.people === "function") {
+        var p = S.people();
+        return Array.isArray(p) ? p : [];
+      }
+    } catch (e) { console.warn("[metas] people()", e); }
+    return [];
+  }
+
+  function getLedger(name) {
+    try {
+      if (typeof S.personLedger === "function") {
+        var l = S.personLedger(name);
+        return Array.isArray(l) ? l : [];
+      }
+    } catch (e) { console.warn("[metas] personLedger()", e); }
+    return [];
+  }
+
+  function openTxFormSafe(opts) {
+    if (typeof App.openTxForm === "function") App.openTxForm(opts);
+    else UI.toast("El formulario de movimientos no está disponible");
+  }
+
+  function renderPeople(body) {
+    var people = getPeople();
+    body.appendChild(h("div", { class: "section-title" }, "Personas que te deben"));
+
+    if (!people.length) {
+      body.appendChild(UI.emptyState({
+        icon: "user",
+        title: "Nadie te debe por ahora",
+        text: "Cuando registres un gasto con la categoría Préstamo aparecerá aquí.",
+        actionLabel: "Registrar un préstamo",
+        onAction: function () { openTxFormSafe({ type: "expense", categoryId: "prestamo_out" }); }
+      }));
+      return;
+    }
+
+    var pending = 0;
+    people.forEach(function (p) { if ((p.balance || 0) > 0) pending += p.balance; });
+    body.appendChild(h("div", { class: "card-soft center people-summary" },
+      h("div", { class: "label" }, "Total pendiente"),
+      h("div", { class: "big-number people-total" }, U.money(pending))
+    ));
+
+    var list = h("div", { class: "list metas-list mt-16" });
+    people.forEach(function (p) {
+      var bal = p.balance || 0;
+      var settled = bal <= 0;
+      var pct = pctOf(p.repaid, p.lent);
+      if (settled && (p.lent || 0) > 0) pct = 100;
+      list.appendChild(h("div", {
+        class: "list-item tappable person-row", role: "button", tabindex: "0",
+        onclick: function () { openPersonSheet(p.name); },
+        onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPersonSheet(p.name); } }
+      },
+        avatar(p.name, 44),
+        h("div", { class: "list-main person-main" },
+          h("div", { class: "row-between gap-8" },
+            h("div", { class: "list-title person-name" }, p.name),
+            settled
+              ? h("div", { class: "person-ok" }, "Al día ✓")
+              : h("div", { class: "list-amount neg person-bal" }, U.money(bal))
+          ),
+          h("div", { class: "list-sub person-sub" }, "Prestado " + U.money(p.lent) + " · Pagado " + U.money(p.repaid)),
+          UI.progress(pct, settled ? "var(--green)" : "var(--accent-2)")
+        )
+      ));
+    });
+    body.appendChild(list);
+  }
+
+  function openPersonSheet(name) {
+    var people = getPeople();
+    var p = null;
+    var key = String(name || "").toLowerCase();
+    for (var i = 0; i < people.length; i++) {
+      if (people[i].name === name || String(people[i].name || "").toLowerCase() === key) { p = people[i]; break; }
+    }
+    if (!p) return;
+    var pending = Math.max(0, p.balance || 0);
+    var sh = UI.sheet({ title: p.name, content: "" });
+
+    function go(opts) {
+      sh.close();
+      openTxFormSafe(opts);
+    }
+
+    var wrap = h("div", { class: "metas-sheet" });
+    wrap.appendChild(h("div", { class: "card-soft center" },
+      avatar(p.name, 56),
+      h("div", { class: "label mt-8" }, pending > 0 ? "Pendiente" : "Al día ✓"),
+      h("div", { class: "big-number" + (pending > 0 ? "" : " pos") }, U.money(pending)),
+      h("div", { class: "person-stats" },
+        h("div", {}, h("div", { class: "label" }, "Prestado"), h("div", { class: "person-stat-num" }, U.money(p.lent))),
+        h("div", {}, h("div", { class: "label" }, "Pagado"), h("div", { class: "person-stat-num pos" }, U.money(p.repaid)))
+      )
+    ));
+
+    wrap.appendChild(h("div", { class: "section-title" }, "Historial"));
+    var hist = h("div", { class: "list" });
+    var ledger = getLedger(p.name);
+    if (!ledger.length) {
+      hist.appendChild(h("div", { class: "list-item" }, h("div", { class: "list-sub" }, "Sin movimientos.")));
+    } else {
+      ledger.forEach(function (t) {
+        var out = t.type === "expense";
+        var acc = null;
+        try { acc = t.accountId ? S.account(t.accountId) : null; } catch (e) { acc = null; }
+        var sub = (t.date ? U.fmtDate(t.date) : "") + (acc && acc.name ? " · " + acc.name : "");
+        hist.appendChild(h("div", { class: "list-item person-led" },
+          h("div", { class: "list-main" },
+            h("div", { class: "list-title " + (out ? "neg" : "pos") }, out ? "Préstamo" : "Pago"),
+            h("div", { class: "list-sub" }, sub)
+          ),
+          h("div", { class: "list-amount " + (out ? "neg" : "pos") }, (out ? "−" : "+") + U.money(Math.abs(t.amount || 0)))
+        ));
+      });
+    }
+    wrap.appendChild(hist);
+
+    wrap.appendChild(h("div", { class: "sheet-actions" },
+      btn("btn btn-secondary", "Prestar más", function () {
+        go({ type: "expense", categoryId: "prestamo_out", person: p.name });
+      }),
+      btn("btn btn-primary", "Registrar pago", function () {
+        go({ type: "income", categoryId: "prestamo_in", person: p.name, amount: pending });
+      })
+    ));
+    sh.setContent(wrap);
+  }
+
   function renderLoans(body) {
+    renderPeople(body);
     var loans = S.get().loans;
     var debo = 0, meDeben = 0;
     loans.forEach(function (l) {
       if (l.kind === "me_deben") meDeben += loanRemaining(l); else debo += loanRemaining(l);
     });
 
+    body.appendChild(h("div", { class: "section-title loan-other-title" }, "Otros préstamos"));
     body.appendChild(h("div", { class: "loan-summary" },
       h("div", { class: "card loan-sum-card" },
         h("div", { class: "label" }, "Debo"),

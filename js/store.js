@@ -23,8 +23,28 @@ App.store = (function () {
       { id: "restaurantes",  name: "Restaurantes",  icon: "fork",   color: "#C8694E", kind: "expense", budget: 0 },
       { id: "ocio",          name: "Ocio",          icon: "star",   color: "#E0A030", kind: "expense", budget: 0 },
       { id: "salud",         name: "Salud",         icon: "heart",  color: "#D9668A", kind: "expense", budget: 0 },
-      { id: "otros",         name: "Otros",         icon: "dots",   color: "#8F8579", kind: "expense", budget: 0 }
+      { id: "otros",         name: "Otros",         icon: "dots",   color: "#8F8579", kind: "expense", budget: 0 },
+      // v1.4: préstamos a personas (no son consumo ni ingreso real; ver isLoanCategory)
+      { id: "prestamo_out",  name: "Préstamo",      icon: "handshake", color: "#6B7FA6", kind: "expense", budget: 0 },
+      { id: "prestamo_in",   name: "Préstamo",      icon: "handshake", color: "#6B7FA6", kind: "income",  budget: 0 }
     ];
+  }
+
+  var LOAN_OUT = "prestamo_out";
+  var LOAN_IN = "prestamo_in";
+
+  /** true si la categoría es de préstamo a personas (prestamo_out / prestamo_in). */
+  function isLoanCategory(id) { return id === LOAN_OUT || id === LOAN_IN; }
+
+  /** Migración: añade las categorías de préstamo que falten (sin duplicar) y fuerza su presupuesto a 0. */
+  function ensureLoanCategories(s) {
+    defaultCategories().forEach(function (dc) {
+      if (!isLoanCategory(dc.id)) return;
+      var found = null;
+      for (var i = 0; i < s.categories.length; i++) if (s.categories[i] && s.categories[i].id === dc.id) { found = s.categories[i]; break; }
+      if (!found) s.categories.push(dc);
+      else found.budget = 0;
+    });
   }
 
   /* ---------- Catálogos (suscripciones y bancos) ---------- */
@@ -125,7 +145,7 @@ App.store = (function () {
 
   var SETTING_OPTIONS = {
     theme: ["light", "dark", "system", "schedule"],
-    accent: ["gold", "green", "blue", "purple", "terracotta"],
+    accent: ["navy", "sea", "gold", "green", "blue", "purple", "terracotta"],
     fontScale: [1, 1.12, 1.25],
     cardStyle: ["themed", "simple"]
   };
@@ -135,10 +155,16 @@ App.store = (function () {
       theme: "light",
       scheduleFrom: "19:00",
       scheduleTo: "06:00",
-      accent: "gold",
+      accent: "navy",
       fontScale: 1,
       cardStyle: "themed",
-      hideAmountsOnStart: false
+      hideAmountsOnStart: false,
+      // Avisos de pagos próximos (js/avisos.js)
+      notifyEnabled: false,
+      notifyDaysBefore: 1,
+      notifyTime: "09:00",
+      // Marca de migración a la paleta v2 (el acento por defecto pasó de gold a navy); ver normSettings
+      paletteV2: true
     };
   }
 
@@ -152,8 +178,12 @@ App.store = (function () {
       var n = key === "fontScale" ? Number(value) : value;
       return SETTING_OPTIONS[key].indexOf(n) >= 0 ? { ok: true, value: n } : { ok: false };
     }
-    if (key === "scheduleFrom" || key === "scheduleTo") return validTime(value) ? { ok: true, value: value } : { ok: false };
-    if (key === "hideAmountsOnStart") return typeof value === "boolean" ? { ok: true, value: value } : { ok: false };
+    if (key === "scheduleFrom" || key === "scheduleTo" || key === "notifyTime") return validTime(value) ? { ok: true, value: value } : { ok: false };
+    if (key === "hideAmountsOnStart" || key === "notifyEnabled" || key === "paletteV2") return typeof value === "boolean" ? { ok: true, value: value } : { ok: false };
+    if (key === "notifyDaysBefore") {
+      return typeof value === "number" && isFinite(value) && Math.floor(value) === value && value >= 0 && value <= 7
+        ? { ok: true, value: value } : { ok: false };
+    }
     return { ok: false };
   }
 
@@ -166,6 +196,12 @@ App.store = (function () {
         var c = checkSetting(k, src[k]);
         if (c.ok) out[k] = c.value;
       });
+      // Migración única a la paleta v2: el antiguo acento por defecto (gold) pasa a navy.
+      // Con la marca paletteV2 ya puesta no se toca (una elección posterior de gold se respeta).
+      if (src.paletteV2 !== true) {
+        if (src.accent === "gold") out.accent = "navy";
+        out.paletteV2 = true;
+      }
     }
     return out;
   }
@@ -198,6 +234,7 @@ App.store = (function () {
       if (!Array.isArray(s[k])) s[k] = d[k];
     });
     if (!s.categories.length) s.categories = d.categories;
+    ensureLoanCategories(s);
     syncCatalogs(s);
     s.settings = normSettings(s.settings);
     return s;
@@ -393,7 +430,7 @@ App.store = (function () {
     var p = monthPrefix(y, m);
     var out = { income: 0, expense: 0 };
     state.transactions.forEach(function (t) {
-      if (U.ym(t.date) !== p) return;
+      if (U.ym(t.date) !== p || isLoanCategory(t.categoryId)) return;
       if (t.type === "income") out.income += t.amount;
       else if (t.type === "expense") out.expense += t.amount;
     });
@@ -405,7 +442,7 @@ App.store = (function () {
     var p = monthPrefix(y, m);
     var out = {};
     state.transactions.forEach(function (t) {
-      if (t.type !== "expense" || U.ym(t.date) !== p) return;
+      if (t.type !== "expense" || U.ym(t.date) !== p || isLoanCategory(t.categoryId)) return;
       var k = t.categoryId || "otros";
       out[k] = (out[k] || 0) + t.amount;
     });
@@ -414,7 +451,7 @@ App.store = (function () {
 
   function budgetTotal() {
     return state.categories.reduce(function (sum, c) {
-      return sum + (c.kind === "expense" ? (c.budget || 0) : 0);
+      return sum + (c.kind === "expense" && !isLoanCategory(c.id) ? (c.budget || 0) : 0);
     }, 0);
   }
 
@@ -461,8 +498,10 @@ App.store = (function () {
 
   /* ---------- Transacciones ---------- */
 
+  function cleanPerson(p) { return String(p == null ? "" : p).trim().replace(/\s+/g, " "); }
+
   function normTx(t) {
-    return {
+    var out = {
       id: t.id || U.uid(),
       type: t.type === "income" || t.type === "transfer" ? t.type : "expense",
       amount: intAmount(t.amount),
@@ -473,14 +512,39 @@ App.store = (function () {
       note: t.note || "",
       recurringId: t.recurringId || ""
     };
+    var person = cleanPerson(t.person);
+    if (person) out.person = person;
+    return out;
   }
 
-  function addTransaction(t) { return addTo("transactions", normTx(t || {})); }
+  /**
+   * Crea la transacción. Conserva `person` (recortado, espacios internos colapsados).
+   * Si la categoría es de préstamo (isLoanCategory) y falta `person`, NO se guarda y devuelve null.
+   */
+  function addTransaction(t) {
+    var tx = normTx(t || {});
+    if (isLoanCategory(tx.categoryId) && !tx.person) return null;
+    return addTo("transactions", tx);
+  }
 
+  /**
+   * Modifica una transacción. `person` se recorta. Si el resultado final tiene categoría de préstamo
+   * y quedaría sin persona, no se cambia nada y devuelve null (también null si el id no existe).
+   */
   function updateTransaction(id, patch) {
     patch = Object.assign({}, patch);
     if ("amount" in patch) patch.amount = intAmount(patch.amount);
-    return patchIn("transactions", id, patch);
+    if ("person" in patch) patch.person = cleanPerson(patch.person);
+    var cur = findById(state.transactions, id);
+    if (!cur) return null;
+    var merged = Object.assign({}, cur, patch);
+    if (isLoanCategory(merged.categoryId) && !cleanPerson(merged.person)) return null;
+    update(function (s) {
+      var it = findById(s.transactions, id);
+      Object.assign(it, patch, { id: id });
+      if ("person" in it && !it.person) delete it.person;
+    });
+    return findById(state.transactions, id);
   }
 
   function deleteTransaction(id) { removeFrom("transactions", id); }
@@ -642,12 +706,85 @@ App.store = (function () {
 
   /* ---------- Categorías (extras) ---------- */
 
-  function updateCategory(id, patch) { return patchIn("categories", id, patch); }
+  function updateCategory(id, patch) {
+    if (isLoanCategory(id)) {
+      patch = Object.assign({}, patch);
+      delete patch.budget; // las categorías de préstamo no se presupuestan
+    }
+    return patchIn("categories", id, patch);
+  }
 
-  /** Atajo para fijar el presupuesto mensual de una categoría. */
+  /** Atajo para fijar el presupuesto mensual de una categoría. En categorías de préstamo no hace nada. */
   function setBudget(categoryId, amount) {
+    if (isLoanCategory(categoryId)) return category(categoryId);
     return patchIn("categories", categoryId, { budget: intAmount(amount) });
   }
+
+  /* ---------- Préstamos a personas (v1.4) ---------- */
+
+  /** Clave de agrupación: sin mayúsculas, sin tildes, espacios colapsados. */
+  function personKey(name) {
+    return cleanPerson(name).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+
+  /** Transacciones de préstamo con persona, con su índice original. */
+  function loanTxs() {
+    var list = [];
+    state.transactions.forEach(function (t, i) {
+      if (isLoanCategory(t.categoryId) && personKey(t.person)) list.push({ t: t, i: i });
+    });
+    return list;
+  }
+
+  /** Más reciente primero (fecha desc; a igual fecha, la añadida más tarde). */
+  function byRecent(a, b) {
+    if (a.t.date !== b.t.date) return a.t.date < b.t.date ? 1 : -1;
+    return b.i - a.i;
+  }
+
+  /** { lent, repaid } del mes (m: 0-11): prestado (prestamo_out) y cobrado (prestamo_in). */
+  function loanMonthTotals(y, m) {
+    var p = monthPrefix(y, m);
+    var out = { lent: 0, repaid: 0 };
+    state.transactions.forEach(function (t) {
+      if (U.ym(t.date) !== p) return;
+      if (t.categoryId === LOAN_OUT) out.lent += t.amount;
+      else if (t.categoryId === LOAN_IN) out.repaid += t.amount;
+    });
+    return out;
+  }
+
+  /** [{ key, name, lent, repaid, balance, lastDate, count }] por balance desc (empate: último movimiento más reciente). */
+  function people() {
+    var map = {};
+    var order = [];
+    loanTxs().sort(byRecent).reverse().forEach(function (x) { // de más antiguo a más reciente
+      var k = personKey(x.t.person);
+      var p = map[k];
+      if (!p) { p = map[k] = { key: k, name: "", lent: 0, repaid: 0, balance: 0, lastDate: "", count: 0 }; order.push(p); }
+      if (x.t.categoryId === LOAN_OUT) p.lent += x.t.amount; else p.repaid += x.t.amount;
+      p.name = cleanPerson(x.t.person); // al final queda la forma más reciente
+      if (x.t.date > p.lastDate) p.lastDate = x.t.date;
+      p.count++;
+    });
+    order.forEach(function (p) { p.balance = p.lent - p.repaid; });
+    order.sort(function (a, b) {
+      if (b.balance !== a.balance) return b.balance - a.balance;
+      return a.lastDate < b.lastDate ? 1 : a.lastDate > b.lastDate ? -1 : 0;
+    });
+    return order;
+  }
+
+  /** Transacciones de la persona (ambos tipos), más reciente primero. Compara sin mayúsculas ni tildes. */
+  function personLedger(name) {
+    var k = personKey(name);
+    if (!k) return [];
+    return loanTxs().filter(function (x) { return personKey(x.t.person) === k; })
+      .sort(byRecent).map(function (x) { return x.t; });
+  }
+
+  /** Nombres conocidos (forma más reciente de cada persona), para autocompletar. */
+  function personNames() { return people().map(function (p) { return p.name; }); }
 
   /* ---------- Catálogos: API ---------- */
 
@@ -764,7 +901,7 @@ App.store = (function () {
     var otros = category("otros");
     var hasMargin = sal > 0 && (remaining >= sal * 0.05 || (otros && otros.budget > 0));
     var hasGoals = state.goals.length > 0;
-    var assigned = state.categories.filter(function (c) { return c.kind === "expense" && c.budget > 0; }).length;
+    var assigned = state.categories.filter(function (c) { return c.kind === "expense" && c.budget > 0 && !isLoanCategory(c.id); }).length;
 
     var strengths = [];
     var warnings = [];
@@ -884,6 +1021,12 @@ App.store = (function () {
     recurringItem: recurringItem,
     updateCategory: updateCategory,
     setBudget: setBudget,
+    // Préstamos a personas (v1.4)
+    isLoanCategory: isLoanCategory,
+    loanMonthTotals: loanMonthTotals,
+    people: people,
+    personLedger: personLedger,
+    personNames: personNames,
     // Catálogos
     catalog: catalog,
     catalogItem: catalogItem,

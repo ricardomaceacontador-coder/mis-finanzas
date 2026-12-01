@@ -442,7 +442,8 @@ App.sankey = (function () {
 
   function fromBudget() {
     var S = App.store;
-    var cats = S.get().categories.filter(function (c) { return c.kind === "expense" && c.budget > 0; })
+    var isLoan = function (id) { return S.isLoanCategory ? S.isLoanCategory(id) : /^prestamo_/.test(id); };
+    var cats = S.get().categories.filter(function (c) { return c.kind === "expense" && c.budget > 0 && !isLoan(c.id); })
       .map(function (c) { return { id: c.id, label: c.name, value: Math.round(c.budget), color: c.color }; });
     return buildFlow({
       income: S.salary(), srcLabel: "Salario", excessLabel: "Exceso", noIncomeLabel: "Sin salario",
@@ -456,7 +457,9 @@ App.sankey = (function () {
     var tot = S.monthTotals(y, mo);
     var spent = S.spentByCategory(y, mo);
     var cats = [], other = 0;
+    var isLoan = function (id) { return S.isLoanCategory ? S.isLoanCategory(id) : /^prestamo_/.test(id); };
     Object.keys(spent).forEach(function (id) {
+      if (isLoan(id)) return;
       var c = S.category(id);
       if (c) cats.push({ id: c.id, label: c.name, value: spent[id], color: c.color });
       else other += spent[id];

@@ -2,7 +2,7 @@ window.App = window.App || {};
 
 /* Arranque, enrutado por hash y barra inferior. Se carga el último. */
 App.NAME = "Mis Finanzas";
-App.VERSION = "1.3.0"; // mantener igual que VERSION en sw.js
+App.VERSION = "1.5.0"; // mantener igual que VERSION en sw.js
 App.screens = App.screens || {};
 
 /*
@@ -15,7 +15,7 @@ App.theme = (function () {
   var root = document.documentElement;
   var mq = null;
   try { mq = window.matchMedia("(prefers-color-scheme: dark)"); } catch (e) { mq = null; }
-  var META_COLORS = { light: "#F4EFE6", dark: "#15120F" };
+  var META_COLORS = { light: "#F5F5DC", dark: "#0A1626" };
   var current = null;     // "light" | "dark" actualmente aplicado
   var listeners = [];
 

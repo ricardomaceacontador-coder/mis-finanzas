@@ -16,6 +16,7 @@ App.screens = App.screens || {};
   var DOW = ["L", "M", "M", "J", "V", "S", "D"];
 
   function store() { return App.store; }
+  var isLoan = function (id) { return App.store.isLoanCategory ? App.store.isLoanCategory(id) : /^prestamo_/.test(id); };
 
   function go(delta) {
     var d = new Date(selY, selM + delta, 1);
@@ -120,7 +121,7 @@ App.screens = App.screens || {};
         title = t.note || "Transferencia";
       } else {
         badge = UI.catBadge(cat, 38);
-        title = t.note || (cat ? cat.name : "Sin categoría");
+        title = t.note || (isLoan(t.categoryId) && t.person ? "Préstamo · " + t.person : (cat ? cat.name : "Sin categoría"));
         sign = t.type === "income" ? "+" : "−";
         cls = t.type === "income" ? "pos" : "neg";
       }
@@ -172,6 +173,22 @@ App.screens = App.screens || {};
 
   /* ---------- Gestión de recurrentes (sheet) ---------- */
 
+  var DOW = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+  var MON = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+  /** Próxima fecha (hoy incluido) para un día del mes, ajustada a meses cortos: "lun 8 dic". */
+  function nextPayShort(day) {
+    var now = new Date();
+    var d = new Date(now.getFullYear(), now.getMonth(), Math.min(day, U.daysInMonth(now.getFullYear(), now.getMonth())));
+    var t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (d < t) {
+      var y = now.getFullYear(), m = now.getMonth() + 1;
+      var nm = new Date(y, m, 1);
+      d = new Date(nm.getFullYear(), nm.getMonth(), Math.min(day, U.daysInMonth(nm.getFullYear(), nm.getMonth())));
+    }
+    return DOW[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()];
+  }
+
   function openRecurring(type) {
     var exp = type === "expense";
     var sh = UI.sheet({ title: exp ? "Gastos recurrentes" : "Ingresos recurrentes", content: "" });
@@ -205,8 +222,8 @@ App.screens = App.screens || {};
     function showForm(r) {
       var isNew = !r;
       sh.setTitle(isNew ? (exp ? "Nuevo gasto recurrente" : "Nuevo ingreso recurrente") : "Editar");
-      var cats = store().get().categories.filter(function (c) { return c.kind === type; });
-      if (r && r.categoryId && !cats.some(function (c) { return c.id === r.categoryId; })) {
+      var cats = store().get().categories.filter(function (c) { return c.kind === type && !isLoan(c.id); });
+      if (r && r.categoryId && !isLoan(r.categoryId) && !cats.some(function (c) { return c.id === r.categoryId; })) {
         var extra = store().category(r.categoryId);
         if (extra) cats.push(extra);
       }
@@ -217,6 +234,19 @@ App.screens = App.screens || {};
         cats.map(function (c) { return h("option", { value: c.id }, c.name); }));
       if (r && r.categoryId) sel.value = r.categoryId;
       var day = h("input", { class: "input", type: "number", inputmode: "numeric", min: "1", max: "31", value: String(r ? r.dayOfMonth : 1) });
+      // Categoría suscripciones: la etiqueta pasa a "Día de pago" y se muestra la próxima fecha calculada
+      var dayLabel = h("span", { class: "label" }, "Día del mes (1-31)");
+      var dayNext = h("div", { class: "pr-day-next" });
+      function paintDay() {
+        var subsCat = exp && sel.value === "suscripciones";
+        dayLabel.textContent = subsCat ? "Día de pago" : "Día del mes (1-31)";
+        var dd = Math.round(Number(day.value));
+        dayNext.textContent = subsCat && dd >= 1 && dd <= 31 ? "próximo: " + nextPayShort(dd) : "";
+        dayNext.hidden = !dayNext.textContent;
+      }
+      sel.addEventListener("change", paintDay);
+      day.addEventListener("input", paintDay);
+      paintDay();
       var active = h("input", { type: "checkbox", class: "pr-check" });
       active.checked = r ? r.active !== false : true;
       var err = h("div", { class: "pr-err", hidden: true });
@@ -244,7 +274,7 @@ App.screens = App.screens || {};
         h("div", { class: "field" }, h("span", { class: "label" }, "Nombre"), name),
         h("div", { class: "field" }, h("span", { class: "label" }, "Importe"), money),
         h("div", { class: "field" }, h("span", { class: "label" }, "Categoría"), sel),
-        h("div", { class: "field" }, h("span", { class: "label" }, "Día del mes (1-31)"), day),
+        h("div", { class: "field" }, dayLabel, day, dayNext),
         h("label", { class: "pr-toggle" }, active, h("span", {}, "Activo")),
         err,
         actions);
@@ -293,7 +323,7 @@ App.screens = App.screens || {};
 
   function buildCategories() {
     var spentBy = store().spentByCategory(selY, selM);
-    var cats = store().get().categories.filter(function (c) { return c.kind === "expense"; });
+    var cats = store().get().categories.filter(function (c) { return c.kind === "expense" && !isLoan(c.id); });
     var wrap = h("div", { class: "list" });
     cats.forEach(function (c) {
       var spent = spentBy[c.id] || 0;

@@ -33,7 +33,7 @@
 /* Miniatura de tarjeta (proporción ~1.6) */
 .cat-theme-card {
   position: relative; display: block; width: 100%; aspect-ratio: 1.6 / 1;
-  border-radius: 10px; overflow: hidden; background: var(--cat-c, #8B6D3A);
+  border-radius: 10px; overflow: hidden; background: var(--cat-c, #003366);
   box-shadow: var(--shadow-sm);
 }
 .cat-theme-chip {
@@ -76,8 +76,8 @@
   background:
     radial-gradient(circle at 85% 20%, rgba(255, 255, 255, .28) 0 22%, transparent 23%),
     radial-gradient(circle at 10% 110%, rgba(0, 0, 0, .18) 0 40%, transparent 41%),
-    linear-gradient(135deg, var(--cat-c, #8B6D3A), rgba(0, 0, 0, .35)),
-    var(--cat-c, #8B6D3A);
+    linear-gradient(135deg, var(--cat-c, #003366), rgba(0, 0, 0, .35)),
+    var(--cat-c, #003366);
 }
 
 .cat-remove { color: var(--red); margin-top: 8px; }

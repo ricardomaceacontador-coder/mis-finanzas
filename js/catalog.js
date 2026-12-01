@@ -13,7 +13,7 @@ App.catalog = (function () {
   var U = App.utils;
   var h = U.h;
 
-  var PALETTE = ["#8B6D3A", "#C8694E", "#E0A030", "#2E7D4F", "#1FA896", "#0B5CAB", "#8C7CE0", "#D9668A", "#D32F2F", "#1E1712"];
+  var PALETTE = ["#003366", "#2E8B57", "#8B6D3A", "#C8694E", "#E0A030", "#2E7D4F", "#1FA896", "#0B5CAB", "#8C7CE0", "#D9668A", "#D32F2F", "#1E1712"];
 
   var CARD_THEMES = [
     { id: "bancolombia", label: "Bancolombia" },

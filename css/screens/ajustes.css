@@ -54,9 +54,9 @@ button.aj-row:active, .aj-row.tappable:active { background: var(--soft); }
 }
 .aj-thumb i { flex: 1; display: block; position: relative; }
 .aj-thumb i::after { content: ""; position: absolute; left: 18%; right: 18%; top: 30%; height: 38%; border-radius: 3px; }
-.aj-thumb .l { background: #F4EFE6; } .aj-thumb .l::after { background: #fff; box-shadow: 0 0 0 1px #E4DACA; }
-.aj-thumb .d { background: #15120F; } .aj-thumb .d::after { background: #2A251F; }
-.aj-thumb .clk { position: absolute; right: 3px; bottom: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 1.5px solid #8B6D3A; }
+.aj-thumb .l { background: #F5F5DC; } .aj-thumb .l::after { background: #fff; box-shadow: 0 0 0 1px #D3D3D3; }
+.aj-thumb .d { background: #0A1626; } .aj-thumb .d::after { background: #14263D; }
+.aj-thumb .clk { position: absolute; right: 3px; bottom: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 1.5px solid #003366; }
 .aj-tcheck { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: transparent; flex-shrink: 0; }
 .aj-theme.on .aj-tcheck { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 
@@ -97,6 +97,21 @@ button.aj-row:active, .aj-row.tappable:active { background: var(--soft); }
 .aj-about span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 
 .aj-wipe-input { margin-top: 12px; }
+
+/* Avisos de pagos */
+.aj-av button.aj-row:disabled { opacity: .6; }
+.aj-av-warn { color: var(--red); padding-top: 0; }
+.aj-av-body { transition: opacity .2s ease; }
+.aj-av-body.aj-off { opacity: .45; pointer-events: none; }
+.aj-av-body .aj-seg > button { padding: 9px 2px; font-size: 13px; }
+.aj-av-timerow { display: flex; align-items: center; gap: 12px; }
+.aj-av-time { min-width: 120px; text-align: center; }
+.aj-av-empty { font-size: 14px; color: var(--muted); }
+.aj-av-item { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; font-size: 14px; }
+.aj-av-item + .aj-av-item { border-top: 1px solid var(--line); }
+.aj-av-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aj-av-amt { font-weight: 700; }
+.aj-av-when { color: var(--muted); font-size: 13px; min-width: 70px; text-align: right; }
 
 /* App en tu teléfono */
 .aj-ico.green { background: var(--green-soft, var(--soft)); color: var(--green); }

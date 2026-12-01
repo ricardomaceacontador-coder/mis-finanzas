@@ -31,7 +31,7 @@
   display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
   text-align: left; color: #fff; box-shadow: var(--shadow-sm);
   transition: transform .12s ease;
-  background: linear-gradient(135deg, var(--pc, #8B6D3A), var(--pc2, #5f4a28));
+  background: linear-gradient(135deg, var(--pc, #003366), var(--pc2, #001F3F));
 }
 button.pat-card:active { transform: scale(.98); }
 .pat-card::before, .pat-card::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
@@ -64,7 +64,7 @@ button.pat-card:active { transform: scale(.98); }
 /* generic: degradado del color de la cuenta con formas suaves */
 .pat-t-generic::before { width: 120px; height: 120px; right: -34px; top: -48px; background: rgba(255, 255, 255, .13); }
 .pat-t-generic::after { width: 150px; height: 150px; left: -60px; bottom: -86px; background: rgba(255, 255, 255, .08); }
-.pat-t-generic.dark-text { color: #1E1712; } /* tinta fija: la tarjeta es un objeto de color propio */
+.pat-t-generic.dark-text { color: #000; } /* tinta fija: la tarjeta es un objeto de color propio */
 .pat-t-generic.dark-text::before { background: rgba(255, 255, 255, .28); }
 .pat-t-generic.dark-text::after { background: rgba(255, 255, 255, .18); }
 
@@ -160,7 +160,7 @@ button.pat-card:active { transform: scale(.98); }
 .pat-block {
   width: 100%; height: 100%; border-radius: 14px; padding: 10px 11px;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 1px;
-  color: #1E1712; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); /* bloques pastel: texto oscuro legible en claro y oscuro */
+  color: #fff; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .28); /* color de texto real inline (blanco sobre marino/verde, negro sobre gris/beige) */
 }
 .pat-block-amt { font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
 .pat-block-name { font-size: 12px; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

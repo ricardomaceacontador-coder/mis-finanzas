@@ -91,6 +91,31 @@
 .loan-meta { margin-top: 4px; }
 .loan-note { margin-top: 10px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 
+/* Personas que te deben (v1.4) */
+.metas-body .section-title { margin-top: 4px; }
+.loan-other-title { margin-top: 28px !important; }
+.people-summary { padding: 16px; }
+.people-summary .label { margin: 0 0 4px; }
+.people-total { overflow-wrap: anywhere; }
+.person-avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-radius: 50%; color: #fff; font-weight: 800; letter-spacing: .02em;
+}
+.person-row { align-items: center; }
+.person-main { min-width: 0; }
+.person-name { min-width: 0; overflow-wrap: anywhere; }
+.person-bal, .person-ok { flex-shrink: 0; text-align: right; font-weight: 800; }
+.person-ok { color: var(--green); font-size: 14px; }
+.person-sub { overflow-wrap: anywhere; }
+.person-row .progress { margin-top: 8px; }
+.metas-sheet .card-soft > .person-avatar { margin: 0 auto; }
+.person-stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+.person-stats .label { margin: 0 0 2px; }
+.person-stat-num { font-weight: 800; overflow-wrap: anywhere; }
+.person-led .list-main { min-width: 0; }
+.person-led .list-sub { overflow-wrap: anywhere; }
+.person-led .list-amount { flex-shrink: 0; }
+
 /* Hojas y formularios */
 .metas-sheet .section-title { margin-top: 18px; }
 .metas-sheet .sheet-actions .btn { flex: 1; }

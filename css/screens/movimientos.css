@@ -1,8 +1,8 @@
 /* Pantalla MOVIMIENTOS (prefijo .mv-) */
 
 /* Color de transferencia (marca, no cambia con el acento); versión clara en oscuro para contraste */
-:root { --mv-transfer: #8B5A2B; --mv-transfer-soft: #FCE5D0; }
-:root[data-theme="dark"] { --mv-transfer: #D9A066; --mv-transfer-soft: #3A2D1F; }
+:root { --mv-transfer: #2E6DA4; --mv-transfer-soft: #DCE7F2; }
+:root[data-theme="dark"] { --mv-transfer: #7FAEDC; --mv-transfer-soft: #16304F; }
 
 /* ---------- Botones redondos superiores ---------- */
 .mv-actions { padding: 6px 4px 0; gap: 8px; }
@@ -126,5 +126,7 @@
 .mv-warn { margin-bottom: 14px; font-size: 14px; }
 .mv-warn-ic { color: var(--gold); display: flex; padding-top: 1px; }
 .mv-warn-btn { margin-top: 10px; width: auto; display: inline-flex; }
+.mv-person[hidden] { display: none; }
+.mv-help { margin-top: 6px; font-size: 13px; color: var(--muted); }
 .mv-conf-head { margin-bottom: 4px; }
 .mv-delete { color: var(--red); margin-top: 6px; }

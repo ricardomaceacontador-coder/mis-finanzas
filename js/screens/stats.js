@@ -14,6 +14,7 @@ App.screens = App.screens || {};
   var skMode = "budget"; // "budget" | "real" (conmutador del Sankey)
 
   function store() { return App.store; }
+  var isLoan = function (id) { return App.store.isLoanCategory ? App.store.isLoanCategory(id) : /^prestamo_/.test(id); };
 
   function go(delta) {
     var d = new Date(selY, selM + delta, 1);
@@ -49,6 +50,17 @@ App.screens = App.screens || {};
       card("Gastos", U.money(tot.expense), "neg"),
       card("Ahorro", U.money(saving), cls, null, "st-wide"),
       card("% de ahorro", (tot.income > 0 ? pct : 0) + "%", cls, tot.income > 0 ? null : "Sin ingresos este mes"));
+  }
+
+  /* ---------- Préstamos del mes ---------- */
+
+  function buildLoans() {
+    if (typeof store().loanMonthTotals !== "function") return null;
+    var l = store().loanMonthTotals(selY, selM);
+    if (!l || (!l.lent && !l.repaid)) return null;
+    return h("div", { class: "st-loans" },
+      h("span", { class: "st-loans-label" }, "Préstamos del mes:"),
+      " prestado " + U.money(l.lent || 0) + " · cobrado " + U.money(l.repaid || 0));
   }
 
   /* ---------- Adónde va tu dinero (Sankey) ---------- */
@@ -87,7 +99,7 @@ App.screens = App.screens || {};
   function buildCategories(tot) {
     var spent = store().spentByCategory(selY, selM);
     var rows = Object.keys(spent).map(function (id) { return { id: id, amount: spent[id] }; })
-      .filter(function (r) { return r.amount > 0; })
+      .filter(function (r) { return r.amount > 0 && !isLoan(r.id); })
       .sort(function (a, b) { return b.amount - a.amount; });
     var total = rows.reduce(function (s, r) { return s + r.amount; }, 0);
     var card = h("div", { class: "card" });
@@ -224,6 +236,9 @@ App.screens = App.screens || {};
       } else {
         root.appendChild(buildSummary(tot));
       }
+
+      var loans = buildLoans();
+      if (loans) root.appendChild(loans);
 
       root.appendChild(h("div", { class: "mt-16" }, buildSankey()));
 

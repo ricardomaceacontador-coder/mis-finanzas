@@ -1,7 +1,7 @@
 /*
  * base.css: tokens, reset y componentes comunes de "Mis Finanzas".
  *
- * TEMAS (v1.2): app.js (App.theme) pone en <html> data-theme="light|dark" y data-accent="gold|green|blue|purple|terracotta",
+ * TEMAS (v1.2): app.js (App.theme) pone en <html> data-theme="light|dark" y data-accent="navy|sea|gold|green|blue|purple|terracotta" (por defecto navy),
  *  y la variable --app-zoom (escala de letra). TODAS las pantallas deben usar los tokens de abajo, nunca colores fijos
  *  para fondos, textos o bordes (los colores de marca/categoría y las tarjetas bancarias no cambian con el tema).
  *
@@ -36,72 +36,76 @@
  *             --app-zoom (escala de letra; las alturas basadas en vh/dvh deben dividirse entre ella), --shadow, --shadow-sm
  */
 
-/* ---------- Tokens: tema claro (por defecto) ---------- */
+/* ---------- Tokens: tema claro (por defecto) ----------
+ * Paleta de marca: marino #003366, gris #D3D3D3, blanco, verde #2E8B57, beige #F5F5DC, negro.
+ * --text es casi negro con un matiz marino (#0B1320, contraste ~17:1 sobre el beige); --muted #62666D (>=4.6:1 sobre fondo, tarjeta y --soft). */
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #F4EFE6;
+  --bg: #F5F5DC;
   --card: #FFFFFF;
-  --soft: #F2EADB;
-  --line: #E4DACA;
-  --text: #1E1712;
-  --muted: #A69C90;
-  --input-bg: #FFFDF8;
-  --overlay: rgba(30, 23, 18, .45);
+  --soft: #EBEBDC;
+  --line: #D3D3D3;
+  --text: #0B1320;
+  --muted: #62666D;
+  --input-bg: #FFFFFF;
+  --overlay: rgba(0, 51, 102, .45);
   --card-glass: rgba(255, 255, 255, .94);
 
-  --shadow: 0 6px 24px rgba(60, 40, 10, .08);
-  --shadow-sm: 0 2px 8px rgba(60, 40, 10, .07);
-  --shadow-sheet: 0 -10px 40px rgba(30, 23, 18, .2);
+  --shadow: 0 6px 24px rgba(0, 51, 102, .10);
+  --shadow-sm: 0 2px 8px rgba(0, 51, 102, .08);
+  --shadow-sheet: 0 -10px 40px rgba(0, 30, 60, .22);
 
-  --green: #2E7D4F;
-  --green-soft: #E3F1E7;
-  --red: #C8694E;
-  --red-soft: #F8E3DD;
+  --green: #2E8B57;
+  --green-soft: #DDEFE4;
+  --red: #B23A3A;
+  --red-soft: #F4DDDA;
   --on-danger: #FFFFFF;
-  --chart-grid: #ECE4D6;
+  --chart-grid: #E6E6E0;
 
-  /* Acento por defecto: gold */
-  --accent: #8B6D3A;
-  --accent-2: #C9A54A;
+  /* Acento por defecto: navy */
+  --accent: #003366;
+  --accent-2: #2E6DA4;
   --on-accent: #FFFFFF;
-  --accent-shadow: rgba(139, 109, 58, .28);
+  --accent-shadow: rgba(0, 51, 102, .28);
 }
 
-/* ---------- Tokens: tema oscuro ---------- */
+/* ---------- Tokens: tema oscuro (derivado de la paleta: marino muy oscuro + beige) ---------- */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #15120F;
-  --card: #1F1B17;
-  --soft: #2A251F;
-  --line: #3A332B;
-  --text: #F3ECE2;
-  --muted: #9A8F82;
-  --input-bg: #26211C;
-  --overlay: rgba(0, 0, 0, .6);
-  --card-glass: rgba(31, 27, 23, .92);
+  --bg: #0A1626;
+  --card: #11233A;
+  --soft: #183050;
+  --line: #25405F;
+  --text: #F5F5DC;
+  --muted: #A9B0B8;
+  --input-bg: #0E1D31;
+  --overlay: rgba(2, 8, 16, .66);
+  --card-glass: rgba(17, 35, 58, .92);
 
-  --shadow: 0 6px 24px rgba(0, 0, 0, .35);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .3);
-  --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, .55);
+  --shadow: 0 6px 24px rgba(0, 0, 0, .40);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .32);
+  --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, .60);
 
-  --green: #5DBB84;
-  --green-soft: #1E3327;
-  --red: #E58A70;
-  --red-soft: #3A2420;
-  --on-danger: #1F0E09;
-  --chart-grid: #332D26;
+  --green: #4DB57E;
+  --green-soft: #12332A;
+  --red: #E37B7B;
+  --red-soft: #3A1F2A;
+  --on-danger: #1F0A0A;
+  --chart-grid: #1C3250;
 
-  /* gold en oscuro (por defecto y con data-accent="gold") */
-  --accent: #B8914A;
-  --accent-2: #D9B65E;
-  --on-accent: #16120E;
-  --accent-shadow: rgba(217, 182, 94, .22);
+  /* navy en oscuro (por defecto y con data-accent="navy") */
+  --accent: #5B9BD5;
+  --accent-2: #8DBBE6;
+  --on-accent: #001A33;
+  --accent-shadow: rgba(91, 155, 213, .24);
 }
 
 /* ---------- Acentos (claro) ---------- */
+[data-accent="navy"]       { --accent: #003366; --accent-2: #2E6DA4; --on-accent: #FFFFFF; --accent-shadow: rgba(0, 51, 102, .28); }
+[data-accent="sea"]        { --accent: #2E8B57; --accent-2: #4DB57E; --on-accent: #FFFFFF; --accent-shadow: rgba(46, 139, 87, .28); }
 [data-accent="gold"]       { --accent: #8B6D3A; --accent-2: #C9A54A; --on-accent: #FFFFFF; --accent-shadow: rgba(139, 109, 58, .28); }
 [data-accent="green"]      { --accent: #2E7D4F; --accent-2: #5DBB84; --on-accent: #FFFFFF; --accent-shadow: rgba(46, 125, 79, .28); }
 [data-accent="blue"]       { --accent: #0B5CAB; --accent-2: #4C8FD6; --on-accent: #FFFFFF; --accent-shadow: rgba(11, 92, 171, .28); }
@@ -109,12 +113,13 @@
 [data-accent="terracotta"] { --accent: #B5543A; --accent-2: #E08A6B; --on-accent: #FFFFFF; --accent-shadow: rgba(181, 84, 58, .28); }
 
 /* ---------- Acentos (oscuro: versión algo más clara) ---------- */
+[data-theme="dark"][data-accent="navy"]       { --accent: #5B9BD5; --accent-2: #8DBBE6; --on-accent: #001A33; --accent-shadow: rgba(91, 155, 213, .24); }
+[data-theme="dark"][data-accent="sea"]        { --accent: #4DB57E; --accent-2: #7AD0A1; --on-accent: #06210F; --accent-shadow: rgba(122, 208, 161, .22); }
 [data-theme="dark"][data-accent="gold"]       { --accent: #B8914A; --accent-2: #D9B65E; --on-accent: #16120E; --accent-shadow: rgba(217, 182, 94, .22); }
 [data-theme="dark"][data-accent="green"]      { --accent: #46A06A; --accent-2: #7CD0A0; --on-accent: #0B1A12; --accent-shadow: rgba(124, 208, 160, .2); }
 [data-theme="dark"][data-accent="blue"]       { --accent: #3A82CE; --accent-2: #6BA7E8; --on-accent: #FFFFFF; --accent-shadow: rgba(107, 167, 232, .22); }
 [data-theme="dark"][data-accent="purple"]     { --accent: #8C79E0; --accent-2: #B2A3F0; --on-accent: #FFFFFF; --accent-shadow: rgba(178, 163, 240, .22); }
 [data-theme="dark"][data-accent="terracotta"] { --accent: #D0694F; --accent-2: #EBA085; --on-accent: #1A0D08; --accent-shadow: rgba(235, 160, 133, .2); }
-
 /* ---------- Constantes y alias ---------- */
 :root {
   /* alias: el código existente que usa --gold respeta el acento elegido */

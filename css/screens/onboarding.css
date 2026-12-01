@@ -109,6 +109,9 @@
 
 /* Hoja de precio */
 .ob-sheet-label { margin-top: 2px; text-align: center; }
+.ob-tile-day { font-size: 10px; font-weight: 700; color: var(--muted); min-height: 12px; white-space: nowrap; }
+.ob-sheet-date { margin-top: 12px; }
+.ob-sheet-repeat { font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
 .ob-sheet-money { background: var(--card); border-radius: 18px; margin-top: 4px; padding: 6px 10px; }
 
 /* Resumen */

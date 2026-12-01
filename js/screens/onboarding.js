@@ -110,9 +110,44 @@ App.screens = App.screens || {};
     return wrap;
   }
 
+  /** Día por defecto para recurrentes antiguos sin día guardado (hoy + 6, ajustado a 1-28). */
   function subDay() {
     var d = new Date().getDate() + 6;
-    return ((d - 1) % 28) + 1; // ajustado a 1-28
+    return ((d - 1) % 28) + 1;
+  }
+
+  /** Próxima fecha de pago "YYYY-MM-DD" (hoy incluido) para un día del mes; en meses cortos se ajusta al último día. */
+  function nextPayDate(day) {
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var t = U.today();
+    var d = Math.min(Math.max(1, day || 1), U.daysInMonth(y, m));
+    var s = y + "-" + U.pad(m + 1) + "-" + U.pad(d);
+    if (s >= t) return s;
+    var nm = new Date(y, m + 1, 1);
+    d = Math.min(Math.max(1, day || 1), U.daysInMonth(nm.getFullYear(), nm.getMonth()));
+    return nm.getFullYear() + "-" + U.pad(nm.getMonth() + 1) + "-" + U.pad(d);
+  }
+
+  /**
+   * createdAt coherente con store.recurringForMonth (omite meses anteriores al de createdAt y, en ese mes,
+   * fechas anteriores al día de createdAt). Para que el primer cobro mostrado sea justo la fecha elegida:
+   *  - fecha en un mes futuro  -> createdAt = día 1 de ese mes (no se muestra nada antes);
+   *  - fecha en el mes actual  -> createdAt = ahora (la fecha elegida es >= hoy, así que no se omite).
+   */
+  function createdAtFor(dateStr) {
+    var p = dateStr.split("-");
+    var y = +p[0], m = +p[1] - 1;
+    var now = new Date();
+    if (y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth())) return new Date(y, m, 1).toISOString();
+    return now.toISOString();
+  }
+
+  var DOW = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+  var MON = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  function shortDate(dateStr) {
+    var d = U.parseDate(dateStr);
+    return DOW[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()];
   }
 
   /* ---------- Hidratación (por si se recargó la página a mitad del asistente) ---------- */
@@ -138,7 +173,7 @@ App.screens = App.screens || {};
         var item = (r.serviceId && S.catalogItem("subs", r.serviceId)) || catalogByName(r.name);
         subs.push({
           key: item ? item.id : "otro:" + U.uid(), serviceId: item ? item.id : null,
-          name: item ? item.name : r.name, amount: r.amount, createdAt: r.createdAt
+          name: item ? item.name : r.name, amount: r.amount, createdAt: r.createdAt, day: r.dayOfMonth || subDay()
         });
       }
     });
@@ -177,12 +212,11 @@ App.screens = App.screens || {};
   /** Reemplaza los recurrentes de suscripciones por la lista actual y deja el presupuesto = suma (una sola escritura). */
   function commitSubs() {
     var total = subsTotal();
-    var day = subDay();
     drafts.suscripciones = total;
     S.update(function (s) {
       s.recurring = s.recurring.filter(function (r) { return !(r.type === "expense" && r.categoryId === "suscripciones"); });
       subs.forEach(function (x) {
-        var rec = { id: U.uid(), type: "expense", name: x.name, amount: x.amount, categoryId: "suscripciones", accountId: "", dayOfMonth: day, active: true, createdAt: x.createdAt || new Date().toISOString() };
+        var rec = { id: U.uid(), type: "expense", name: x.name, amount: x.amount, categoryId: "suscripciones", accountId: "", dayOfMonth: x.day || subDay(), active: true, createdAt: x.createdAt || new Date().toISOString() };
         if (x.serviceId) rec.serviceId = x.serviceId;
         s.recurring.push(rec);
       });
@@ -468,7 +502,8 @@ App.screens = App.screens || {};
       },
         UI.brandBadge(item, 48),
         h("span", { class: "ob-tile-name" }, item.name),
-        h("span", { class: "ob-tile-amt", style: "color:" + color }, sub ? money(sub.amount) : "")
+        h("span", { class: "ob-tile-amt", style: "color:" + color }, sub ? money(sub.amount) : ""),
+        h("span", { class: "ob-tile-day" }, sub ? "Día " + (sub.day || subDay()) : "")
       );
       var x = editMode ? h("button", {
         class: "ob-tile-x", type: "button", "aria-label": "Quitar " + item.name + " de la lista",
@@ -489,7 +524,8 @@ App.screens = App.screens || {};
       },
         h("span", { class: "ob-tile-plus", html: UI.icon("plus", 22) }),
         h("span", { class: "ob-tile-name" }, "+ Nuevo"),
-        h("span", { class: "ob-tile-amt" }, "")
+        h("span", { class: "ob-tile-amt" }, ""),
+        h("span", { class: "ob-tile-day" }, "")
       )
     ));
     wrap.appendChild(grid);
@@ -511,14 +547,37 @@ App.screens = App.screens || {};
     fitSize(mi.input, 0, 40);
     mi.input.addEventListener("input", function () { fitSize(mi.input, mi.input.value.length, 40); });
 
+    // Fecha del próximo pago: por defecto hoy + 6 días; al editar, la próxima fecha según su dayOfMonth
+    var todayStr = U.today();
+    var dateIn = h("input", {
+      class: "input", type: "date", "aria-label": "Próximo pago", min: todayStr,
+      value: ex ? nextPayDate(ex.day || subDay()) : U.addDays(todayStr, 6)
+    });
+    var repeatTxt = h("p", { class: "ob-sheet-repeat" });
+    function validDate() {
+      var v = dateIn.value;
+      return /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= todayStr && U.toDateStr(U.parseDate(v)) === v ? v : "";
+    }
+    function paintRepeat() {
+      var v = validDate();
+      repeatTxt.textContent = v ? "Se repetirá el día " + U.parseDate(v).getDate() + " de cada mes" : "Elige una fecha válida";
+    }
+    dateIn.addEventListener("input", paintRepeat);
+    dateIn.addEventListener("change", paintRepeat);
+    paintRepeat();
+
     function save() {
       var amt = mi.getValue();
       var nm = orphan ? nameIn.value.trim() : item.name;
       if (orphan && !nm) { UI.toast("Escribe el nombre del servicio"); return; }
       if (amt <= 0) { UI.toast("Indica el precio mensual"); return; }
+      var date = validDate();
+      if (!date) { UI.toast("Indica la fecha del próximo pago"); return; }
+      var day = U.parseDate(date).getDate();
+      var created = createdAtFor(date);
       var found = findSub(key);
-      if (found) { found.name = nm; found.amount = amt; }
-      else subs.push({ key: key, serviceId: orphan ? null : key, name: nm, amount: amt, createdAt: new Date().toISOString() });
+      if (found) { found.name = nm; found.amount = amt; found.day = day; found.createdAt = created; }
+      else subs.push({ key: key, serviceId: orphan ? null : key, name: nm, amount: amt, day: day, createdAt: created });
       if (sh) sh.close();
       commitSubs();
       paint();
@@ -539,6 +598,7 @@ App.screens = App.screens || {};
       nameIn ? h("label", { class: "field" }, h("span", { class: "label" }, "Nombre"), nameIn) : null,
       h("div", { class: "label ob-sheet-label" }, "Precio mensual"),
       h("div", { class: "ob-sheet-money" }, mi),
+      h("label", { class: "field ob-sheet-date" }, h("span", { class: "label" }, "Próximo pago"), dateIn, repeatTxt),
       actions
     );
     sh = UI.sheet({ title: ex ? ex.name : item.name, content: content });

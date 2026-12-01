@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F4EFE6">
+  <meta name="theme-color" content="#F5F5DC">
   <title>Mis Finanzas</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -29,10 +29,12 @@
           mode = inside ? "dark" : "light";
         }
         d.setAttribute("data-theme", mode);
-        if (["gold", "green", "blue", "purple", "terracotta"].indexOf(c.accent) >= 0) d.setAttribute("data-accent", c.accent);
+        // Acento por defecto: navy. Un "gold" guardado sin la marca paletteV2 (antiguo defecto) se trata como navy (migración en store.js)
+        var acc = c.accent === "gold" && c.paletteV2 !== true ? "navy" : c.accent;
+        d.setAttribute("data-accent", ["navy", "sea", "gold", "green", "blue", "purple", "terracotta"].indexOf(acc) >= 0 ? acc : "navy");
         if ([1.12, 1.25].indexOf(c.fontScale) >= 0) d.style.setProperty("--app-zoom", String(c.fontScale));
         var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute("content", mode === "dark" ? "#15120F" : "#F4EFE6");
+        if (m) m.setAttribute("content", mode === "dark" ? "#0A1626" : "#F5F5DC");
       } catch (e) { /* sin ajustes: tema claro por defecto */ }
     })();
   </script>
@@ -66,6 +68,7 @@
   <script src="js/screens/stats.js"></script>
   <script src="js/screens/ajustes.js"></script>
   <script src="js/pwa.js"></script>
+  <script src="js/avisos.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -13,6 +13,8 @@ App.screens = App.screens || {};
   var h = U.h;
 
   var ACCENTS = [
+    { id: "navy", label: "Corporativo", color: "#003366" },
+    { id: "sea", label: "Verde mar", color: "#2E8B57" },
     { id: "gold", label: "Dorado", color: "#8B6D3A" },
     { id: "green", label: "Verde", color: "#2E7D4F" },
     { id: "blue", label: "Azul", color: "#0B5CAB" },
@@ -26,7 +28,7 @@ App.screens = App.screens || {};
     { id: "schedule", label: "Por horario", thumb: ["l", "d"], clock: true }
   ];
   var DEFAULTS = {
-    theme: "light", scheduleFrom: "19:00", scheduleTo: "06:00", accent: "gold",
+    theme: "light", scheduleFrom: "19:00", scheduleTo: "06:00", accent: "navy",
     fontScale: 1, cardStyle: "themed", hideAmountsOnStart: false
   };
 
@@ -559,6 +561,167 @@ App.screens = App.screens || {};
     return card;
   }
 
+  /* ---------- Avisos de pagos ---------- */
+
+  var DAY_OPTS = [
+    { value: 0, label: "Mismo día" }, { value: 1, label: "1" }, { value: 2, label: "2" },
+    { value: 3, label: "3" }, { value: 5, label: "5" }, { value: 7, label: "7" }
+  ];
+  var NOTE_ANDROID = "Android revisa los avisos aproximadamente una vez al día; la notificación llega cerca de la hora elegida, no exacta, y puede retrasarse si el teléfono ahorra batería. Al abrir la app siempre verás los pagos próximos.";
+  var NOTE_OPEN = "En este dispositivo los avisos llegan cuando abres la app.";
+  var NOTE_WEB = "Las notificaciones requieren abrir la app desde su dirección web e instalarla.";
+  var NOTE_DENIED = "Permiso de notificaciones bloqueado: actívalo en los ajustes del navegador/teléfono";
+
+  var avStatus = null;                 // último status() conocido
+  var avBlocked = false;               // enable() devolvió "denegado"
+  var avNoBg = false;                  // enable() devolvió "sin-segundo-plano"
+  var avBusy = false;                  // enable()/test() en curso
+
+  function avOk(name) { return !!(App.avisos && typeof App.avisos[name] === "function"); }
+
+  function avCall(name, fallback) {
+    try { if (avOk(name)) return App.avisos[name](); } catch (e) { console.warn("[ajustes] avisos." + name, e); }
+    return fallback;
+  }
+
+  function refreshAvStatus() {
+    if (!avOk("status")) return;
+    var p;
+    try { p = Promise.resolve(App.avisos.status()); } catch (e) { return; }
+    p.then(function (st) {
+      var a = JSON.stringify(st || null), b = JSON.stringify(avStatus);
+      if (a === b) return;
+      avStatus = st || null;
+      if (document.querySelector(".aj-av")) rerender();
+    }, function () { /* sin estado */ });
+  }
+
+  function avEnable() {
+    if (!avOk("enable")) { toast("Los avisos no están disponibles"); return Promise.resolve({ ok: false, reason: "no-disponible" }); }
+    avBusy = true;
+    var p;
+    try { p = Promise.resolve(App.avisos.enable()); } catch (e) { p = Promise.resolve({ ok: false, reason: "error" }); }
+    return p.then(function (res) { return res || { ok: false, reason: "error" }; },
+      function () { return { ok: false, reason: "error" }; }).then(function (res) { avBusy = false; return res; });
+  }
+
+  function avApply(res) {
+    var reason = res && res.reason;
+    avBlocked = reason === "denegado";
+    avNoBg = reason === "sin-segundo-plano";
+    if (res && res.ok) { setSetting("notifyEnabled", true); toast("Avisos activados"); }
+    else if (avNoBg) { setSetting("notifyEnabled", true); toast("Avisos activados"); }
+    else { setSetting("notifyEnabled", false); if (!avBlocked) toast("No se pudieron activar los avisos"); }
+    refreshAvStatus();
+    rerender();
+  }
+
+  function avToggle(on) {
+    if (avBusy) return;
+    if (!on) {
+      avBlocked = false; avNoBg = false;
+      try { if (avOk("disable")) { var r = App.avisos.disable(); if (r && typeof r.then === "function") r.then(null, function () {}); } }
+      catch (e) { console.warn("[ajustes] avisos.disable", e); }
+      setSetting("notifyEnabled", false);
+      rerender();
+      return;
+    }
+    avEnable().then(avApply);
+    rerender();
+  }
+
+  function avTest() {
+    if (avBusy) return;
+    var run = function () {
+      try { if (avOk("test")) { var r = App.avisos.test(); if (r && typeof r.then === "function") r.then(null, function () {}); } else toast("Los avisos no están disponibles"); }
+      catch (e) { console.warn("[ajustes] avisos.test", e); toast("No se pudo enviar la prueba"); }
+    };
+    if (avCall("permission", "unsupported") === "granted") { run(); return; }
+    avEnable().then(function (res) {
+      if (res && (res.ok || res.reason === "sin-segundo-plano")) { avBlocked = false; run(); rerender(); }
+      else { avBlocked = res && res.reason === "denegado"; rerender(); }
+    });
+    rerender();
+  }
+
+  function whenText(n) {
+    if (n <= 0) return "hoy";
+    if (n === 1) return "mañana";
+    return "en " + n + " días";
+  }
+
+  function avNotes() {
+    var sup = avCall("supported", null) || {};
+    var plat = sup.platform || detectPlatform();
+    var notes = [];
+    if (avBlocked || avCall("permission", "default") === "denied") notes.push(NOTE_DENIED);
+    if (isLocalFile() || !avOk("supported") || sup.notifications === false) notes.push(NOTE_WEB);
+    else if (plat === "ios" || sup.periodic === false || avNoBg) notes.push(NOTE_OPEN);
+    else notes.push(NOTE_ANDROID);
+    return notes;
+  }
+
+  function buildAvisos() {
+    subscribePwa();
+    refreshAvStatus();
+    var set = settings();
+    var on = set.notifyEnabled === true;
+    var days = Number(set.notifyDaysBefore);
+    if (isNaN(days)) days = 1;
+    var time = /^\d{2}:\d{2}$/.test(set.notifyTime || "") ? set.notifyTime : "09:00";
+    var denied = avBlocked || avCall("permission", "default") === "denied";
+    var off = !on;
+
+    var card = h("div", { class: "aj-card aj-av" });
+
+    card.appendChild(h("button", {
+      type: "button", class: "aj-row", role: "switch", "aria-checked": on ? "true" : "false",
+      disabled: avBusy ? "disabled" : false,
+      onclick: function () { avToggle(!on); }
+    }, iconBox("calendar"), h("span", { class: "aj-label" }, "Avisarme de pagos próximos"),
+      h("span", { class: "aj-switch" + (on ? " on" : "") })));
+
+    if (denied) card.appendChild(h("div", { class: "aj-note aj-av-warn", role: "status" }, NOTE_DENIED));
+
+    var body = h("div", { class: "aj-av-body" + (off ? " aj-off" : ""), "aria-disabled": off ? "true" : "false" });
+
+    // Días antes
+    var seg = segmented(DAY_OPTS, days, function (v) { setSetting("notifyDaysBefore", v); });
+    Array.prototype.forEach.call(seg.children, function (b, i) {
+      b.disabled = off;
+      b.setAttribute("aria-label", DAY_OPTS[i].value === 0 ? "El mismo día" : DAY_OPTS[i].label + (DAY_OPTS[i].value === 1 ? " día antes" : " días antes"));
+    });
+    body.appendChild(h("div", { class: "aj-block" },
+      h("div", { class: "aj-block-label" }, "Cuántos días antes"), seg));
+
+    // Hora
+    var timeInput = h("input", { class: "aj-input sm aj-av-time", type: "time", value: time, "aria-label": "Hora del aviso", disabled: off ? "disabled" : false });
+    timeInput.addEventListener("change", function () { if (timeInput.value) setSetting("notifyTime", timeInput.value); });
+    body.appendChild(h("div", { class: "aj-block aj-av-timerow" },
+      h("div", { class: "aj-block-label", style: "margin:0;flex:1" }, "Hora del aviso"), timeInput));
+
+    // Vista previa
+    var list = avCall("upcoming", []);
+    if (!Array.isArray(list)) list = [];
+    var prev = h("div", { class: "aj-block" }, h("div", { class: "aj-block-label" }, "Próximos avisos"));
+    if (!list.length) prev.appendChild(h("div", { class: "aj-av-empty" }, "No hay pagos dentro de este plazo"));
+    list.slice(0, 4).forEach(function (it) {
+      prev.appendChild(h("div", { class: "aj-av-item" },
+        h("span", { class: "aj-av-name" }, it.name || "Pago"),
+        h("span", { class: "aj-av-amt" }, U.money(Number(it.amount) || 0)),
+        h("span", { class: "aj-av-when" }, whenText(Number(it.daysLeft) || 0))));
+    });
+    body.appendChild(prev);
+
+    // Probar
+    body.appendChild(h("div", { class: "aj-block" },
+      h("button", { class: "btn btn-secondary", type: "button", disabled: off || avBusy ? "disabled" : false, onclick: avTest }, "Probar notificación")));
+
+    card.appendChild(body);
+    avNotes().forEach(function (t) { if (t !== NOTE_DENIED) card.appendChild(h("div", { class: "aj-note" }, t)); });
+    return card;
+  }
+
   /* ---------- 8. Acerca de ---------- */
 
   function buildAbout() {
@@ -590,6 +753,8 @@ App.screens = App.screens || {};
       root.appendChild(buildProfile());
       root.appendChild(section("Diseño"));
       root.appendChild(buildDesign());
+      root.appendChild(section("Avisos de pagos"));
+      root.appendChild(buildAvisos());
       if (installed) {
         root.appendChild(section("App en tu teléfono"));
         root.appendChild(buildPwa());

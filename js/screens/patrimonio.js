@@ -11,14 +11,18 @@ App.screens = App.screens || {};
   var HIDE_KEY = "misfinanzas.ocultar";
 
   var TYPES = [
-    { key: "cuenta",    label: "Cuenta",    plural: "Cuentas",     sub: "Cuenta corriente, de nómina o billetera digital", color: "#9B8AB8" },
-    { key: "ahorro",    label: "Ahorro",    plural: "Ahorros",     sub: "Cuenta de ahorros, CDT o fondo de reserva",       color: "#8FA9B5" },
-    { key: "inversion", label: "Inversión", plural: "Inversiones", sub: "Acciones, fondos, fiducias, cripto…",             color: "#8FC39A" },
-    { key: "efectivo",  label: "Efectivo",  plural: "Efectivo",    sub: "Dinero en mano, alcancía, vales",                 color: "#D9C08A" }
+    { key: "cuenta",    label: "Cuenta",    plural: "Cuentas",     sub: "Cuenta corriente, de nómina o billetera digital", color: "#003366", fg: "#FFFFFF" },
+    { key: "ahorro",    label: "Ahorro",    plural: "Ahorros",     sub: "Cuenta de ahorros, CDT o fondo de reserva",       color: "#2E8B57", fg: "#FFFFFF" },
+    { key: "inversion", label: "Inversión", plural: "Inversiones", sub: "Acciones, fondos, fiducias, cripto…",             color: "#D3D3D3", fg: "#000000" },
+    { key: "efectivo",  label: "Efectivo",  plural: "Efectivo",    sub: "Dinero en mano, alcancía, vales",                 color: "#F5F5DC", fg: "#000000" }
   ];
-  var SOFT_COLORS = ["#9B8AB8", "#8FA9B5", "#8FC39A", "#D9C08A"];
+  // Treemap "por cuenta": mismos tonos de la paleta, con el color de texto legible sobre cada uno
+  var SOFT_COLORS = [
+    { color: "#003366", fg: "#FFFFFF" }, { color: "#2E8B57", fg: "#FFFFFF" },
+    { color: "#D3D3D3", fg: "#000000" }, { color: "#F5F5DC", fg: "#000000" }
+  ];
 
-  var PALETTE = ["#8B6D3A", "#2E7D4F", "#1464A5", "#820AD1", "#D8232A", "#E8B923", "#1FA896", "#3A3A3A"];
+  var PALETTE = ["#003366", "#2E8B57", "#8B6D3A", "#2E7D4F", "#1464A5", "#820AD1", "#D8232A", "#E8B923", "#1FA896", "#3A3A3A"];
 
   var distMode = "tipo"; // "tipo" | "cuenta" (se conserva entre re-renders)
 
@@ -180,13 +184,16 @@ App.screens = App.screens || {};
         accounts.forEach(function (a) {
           if ((a.type || "cuenta") === t.key) sum += Math.max(0, S.accountBalance(a.id));
         });
-        if (sum > 0) items.push({ label: t.plural, value: sum, color: t.color });
+        if (sum > 0) items.push({ label: t.plural, value: sum, color: t.color, fg: t.fg });
       });
     } else {
       accounts.forEach(function (a, i) {
         var b = S.accountBalance(a.id);
         if (b < 0) negatives = true;
-        if (b > 0) items.push({ label: a.name, value: b, color: SOFT_COLORS[items.length % SOFT_COLORS.length] });
+        if (b > 0) {
+          var sc = SOFT_COLORS[items.length % SOFT_COLORS.length];
+          items.push({ label: a.name, value: b, color: sc.color, fg: sc.fg });
+        }
       });
     }
     if (mode === "tipo") {
@@ -214,7 +221,7 @@ App.screens = App.screens || {};
       var inner = h("div", {
         class: "pat-block" + (big ? " big" : mid ? " mid" : " tiny"),
         title: label + " (" + U.money(it.value) + ")",
-        style: "background:linear-gradient(145deg," + it.color + "," + shade(it.color, -0.14) + ")"
+        style: "background:linear-gradient(145deg," + it.color + "," + shade(it.color, -0.14) + ");color:" + it.fg
       },
         fit ? h("span", { class: "pat-block-amt", style: "font-size:" + fit.size + "px" }, amt(fit.text)) : null,
         big || mid ? h("span", { class: "pat-block-name" }, label) : null
@@ -414,7 +421,7 @@ App.screens = App.screens || {};
           onclick: function () { data.type = t.key; step = 3; show(); },
           onkeydown: function (e) { if (e.key === "Enter") { data.type = t.key; step = 3; show(); } }
         },
-          h("span", { class: "badge", style: "width:40px;height:40px;background:" + t.color, html: UI.icon(t.key === "efectivo" ? "cash" : t.key === "inversion" ? "trend" : t.key === "ahorro" ? "wallet" : "bank", 20) }),
+          h("span", { class: "badge", style: "width:40px;height:40px;background:" + t.color + ";color:" + t.fg, html: UI.icon(t.key === "efectivo" ? "cash" : t.key === "inversion" ? "trend" : t.key === "ahorro" ? "wallet" : "bank", 20) }),
           h("div", { class: "list-main" },
             h("div", { class: "list-title" }, t.label),
             h("div", { class: "pat-wrap-sub" }, t.sub)
@@ -478,7 +485,7 @@ App.screens = App.screens || {};
     if (t.type === "transfer") {
       var out = t.accountId === accId;
       var other = S.account(out ? t.toAccountId : t.accountId);
-      badge = UI.catBadge({ icon: "swap", color: "#8B6D3A" }, 40);
+      badge = UI.catBadge({ icon: "swap", color: "#2E6DA4" }, 40);
       title = (out ? "Transferencia a " : "Transferencia de ") + (other ? other.name : "otra cuenta");
       sign = out ? -1 : 1;
     } else {
