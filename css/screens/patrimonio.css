@@ -1,0 +1,208 @@
+/* Pantalla Patrimonio */
+
+/* ---------- Ocultar importes ---------- */
+.pat-hide .amt { filter: blur(8px); user-select: none; -webkit-user-select: none; pointer-events: none; }
+
+/* ---------- Cabecera ---------- */
+.pat-head { margin-bottom: 18px; }
+.pat-head-label { color: var(--muted); font-weight: 600; font-size: 15px; }
+.pat-eye {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: var(--pill);
+  background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--on-accent);
+  font-size: 12px; font-weight: 700; box-shadow: var(--shadow-sm); margin-top: 12px;
+}
+/* La esquina superior derecha queda bajo la barra superior: la píldora va bajo el total, a la izquierda */
+.pat-eye:active { transform: scale(.97); }
+.pat-eye[aria-pressed="true"] { opacity: .8; }
+.pat-total { display: flex; align-items: center; gap: 10px; margin-top: 8px; min-width: 0; }
+.pat-pill {
+  flex-shrink: 0; padding: 4px 10px; border-radius: var(--pill);
+  background: var(--soft); color: var(--gold); font-weight: 800; font-size: 14px;
+}
+.pat-total-num { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; }
+.pat-total.long .pat-total-num { font-size: 30px; }
+
+/* ---------- Tarjetas de cuenta ---------- */
+.pat-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pat-card {
+  position: relative; overflow: hidden; min-width: 0; max-width: 100%;
+  aspect-ratio: 1.6 / 1; border-radius: 16px; padding: 11px 13px;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+  text-align: left; color: #fff; box-shadow: var(--shadow-sm);
+  transition: transform .12s ease;
+  background: linear-gradient(135deg, var(--pc, #8B6D3A), var(--pc2, #5f4a28));
+}
+button.pat-card:active { transform: scale(.98); }
+.pat-card::before, .pat-card::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+.pat-card > * { position: relative; z-index: 1; max-width: 100%; }
+.pat-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
+.pat-card-top .brand-badge { flex-shrink: 0; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55); }
+.pat-card-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.pat-card-bal { font-size: 18px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+.pat-card.long .pat-card-bal { font-size: 14px; }
+@media (max-width: 380px) {
+  .pat-card { padding: 10px 11px; }
+  .pat-card-name { font-size: 13px; }
+  .pat-card-bal { font-size: 16px; }
+  .pat-card.long .pat-card-bal { font-size: 13px; }
+}
+
+/* Chip dibujado en CSS */
+.pat-chip {
+  width: 26px; height: 19px; border-radius: 5px; flex-shrink: 0;
+  background: linear-gradient(135deg, #F3DC8E, #C9A54A);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+  position: relative;
+}
+.pat-chip::before, .pat-chip::after { content: ""; position: absolute; background: rgba(0, 0, 0, .18); }
+.pat-chip::before { left: 0; right: 0; top: 50%; height: 1px; }
+.pat-chip::after { top: 0; bottom: 0; left: 36%; width: 1px; box-shadow: 8px 0 0 rgba(0, 0, 0, .18); }
+
+/* ---- Diseños por banco (CSS puro, sin logos) ---- */
+
+/* generic: degradado del color de la cuenta con formas suaves */
+.pat-t-generic::before { width: 120px; height: 120px; right: -34px; top: -48px; background: rgba(255, 255, 255, .13); }
+.pat-t-generic::after { width: 150px; height: 150px; left: -60px; bottom: -86px; background: rgba(255, 255, 255, .08); }
+.pat-t-generic.dark-text { color: #1E1712; } /* tinta fija: la tarjeta es un objeto de color propio */
+.pat-t-generic.dark-text::before { background: rgba(255, 255, 255, .28); }
+.pat-t-generic.dark-text::after { background: rgba(255, 255, 255, .18); }
+
+/* bancolombia: azul marino con franjas diagonales amarillas y rojas */
+.pat-t-bancolombia {
+  color: #fff;
+  background:
+    linear-gradient(45deg, transparent 84%, #F2C300 84% 90%, transparent 90% 93%, #D2342B 93% 98%, transparent 98%),
+    linear-gradient(135deg, #1D2F6B, #0E1A42);
+}
+.pat-t-bancolombia .pat-card-name, .pat-t-bancolombia .pat-card-bal { text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.pat-t-bancolombia::before, .pat-t-bancolombia::after { display: none; }
+
+/* nequi: lavanda claro con ondas rosa y celeste, texto morado oscuro */
+.pat-t-nequi {
+  color: #3A1470;
+  background:
+    radial-gradient(ellipse 62% 30% at 82% 100%, rgba(242, 123, 176, .85) 0 98%, transparent 100%),
+    radial-gradient(ellipse 70% 24% at 32% 100%, rgba(127, 214, 240, .9) 0 98%, transparent 100%),
+    linear-gradient(135deg, #EFE7FC, #D9CAF3);
+}
+.pat-t-nequi::before { width: 70px; height: 70px; right: -18px; top: -26px; background: rgba(255, 255, 255, .45); }
+.pat-t-nequi::after { display: none; }
+
+/* davivienda: rojo con silueta suave de casa */
+.pat-t-davivienda {
+  color: #fff;
+  background: linear-gradient(135deg, #EC2B20, #B91510);
+}
+.pat-t-davivienda::before {
+  left: auto; top: auto; right: 7%; bottom: -3%; width: 44%; height: 74%;
+  border-radius: 0; background: rgba(255, 255, 255, .15);
+  clip-path: polygon(50% 0, 100% 40%, 88% 40%, 88% 100%, 12% 100%, 12% 40%, 0 40%);
+}
+.pat-t-davivienda::after { display: none; }
+
+/* daviplata: blanco con curvas rosa y roja abajo, texto gris oscuro */
+.pat-t-daviplata {
+  color: #3C3C40; padding-bottom: 18px;
+  background:
+    radial-gradient(ellipse 70% 15% at 24% 100%, #E8344E 0 98%, transparent 100%),
+    radial-gradient(ellipse 62% 12% at 82% 100%, #F27BA0 0 98%, transparent 100%),
+    #FFFFFF;
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--line);
+}
+.pat-t-daviplata::before, .pat-t-daviplata::after { display: none; }
+
+/* bbva: azul brillante con haces de luz diagonales */
+.pat-t-bbva {
+  color: #fff;
+  background:
+    linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, .22) 36% 45%, transparent 45% 55%, rgba(255, 255, 255, .12) 55% 60%, transparent 60%),
+    linear-gradient(135deg, #1B7BCB, #0A3A7A);
+}
+.pat-t-bbva::before, .pat-t-bbva::after { display: none; }
+
+/* cash: verde con patrón suave de billete */
+.pat-t-cash {
+  color: #fff;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .08) 0 3px, transparent 3px 9px),
+    linear-gradient(135deg, #3A9160, #1F6038);
+}
+.pat-t-cash::before {
+  left: auto; bottom: auto; right: 8%; top: 12%; width: 40%; height: 60%;
+  background: transparent; border: 2px solid rgba(255, 255, 255, .2); border-radius: 50%;
+}
+.pat-t-cash::after {
+  left: auto; bottom: auto; right: 21%; top: 30%; width: 14%; height: 24%;
+  background: rgba(255, 255, 255, .14);
+}
+
+/* Cuadrícula de miniaturas de diseño en el detalle */
+.pat-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+/* Tarjeta "Agregar" */
+.pat-add {
+  background: var(--soft); color: var(--gold); box-shadow: none;
+  border: 1.5px dashed var(--line);
+  align-items: center; justify-content: center; gap: 6px; text-align: center;
+}
+.pat-add::before, .pat-add::after { display: none; }
+.pat-add-icon {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--card); display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-sm);
+}
+.pat-add-text { font-size: 13px; font-weight: 700; white-space: normal; text-align: center; }
+
+/* ---------- Distribución (treemap) ---------- */
+.pat-seg { max-width: 260px; }
+.pat-treemap { position: relative; width: 100%; aspect-ratio: 340 / 280; }
+.pat-cell { position: absolute; padding: 2px; }
+.pat-block {
+  width: 100%; height: 100%; border-radius: 14px; padding: 10px 11px;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 1px;
+  color: #1E1712; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); /* bloques pastel: texto oscuro legible en claro y oscuro */
+}
+.pat-block-amt { font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.pat-block-name { font-size: 12px; font-weight: 600; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pat-block.mid { padding: 6px 8px; }
+.pat-block.mid .pat-block-name { font-size: 10px; }
+.pat-block.tiny { padding: 0; }
+.pat-note { font-size: 12px; color: var(--muted); margin: 8px 4px 0; }
+
+/* ---------- Flujo de alta ---------- */
+.pat-flow-top { margin-bottom: 14px; min-height: 40px; }
+.pat-banklist { max-height: 52vh; max-height: 52dvh; overflow-y: auto; }
+.pat-wrap-sub { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.pat-custom-badge { background: var(--soft); color: var(--gold); }
+.pat-tick { color: var(--green); display: flex; }
+.pat-step-hint { margin: 0 4px 12px; font-size: 15px; }
+.pat-balance-card { padding: 22px 12px; }
+.pat-preview { max-width: 230px; margin: 0 auto; }
+.pat-detail-preview { margin-bottom: 16px; }
+
+.pat-swatches { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px; }
+.pat-swatch {
+  width: 42px; height: 42px; border-radius: 50%; color: transparent;
+  display: flex; align-items: center; justify-content: center;
+  border: 3px solid var(--bg); box-shadow: 0 0 0 1.5px var(--line);
+}
+.pat-swatch.active { color: #fff; box-shadow: 0 0 0 2.5px var(--text); }
+
+/* ---------- Detalle ---------- */
+.pat-detail { min-width: 0; max-width: 100%; }
+.pat-detail-head { padding: 4px 0 12px; }
+.pat-detail-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.pat-detail-bal { font-size: 34px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+.pat-delete { color: var(--red); margin-top: 4px; }
+.pat-type-chips { flex-wrap: wrap; overflow: visible; }
+.pat-detail .money-input-field { font-size: 30px; }
+
+/* ---------- Lista de bancos (editable) ---------- */
+.pat-list-head { margin: 0 4px 10px; gap: 8px; }
+.pat-list-title { font-size: 15px; font-weight: 800; min-width: 0; }
+.pat-link { color: var(--gold); font-weight: 700; font-size: 14px; padding: 4px 6px; flex-shrink: 0; text-decoration: underline; text-underline-offset: 2px; }
+.pat-link-restore { display: block; margin: 8px 4px 0; padding-left: 0; font-size: 13px; }
+.pat-bank-row { min-width: 0; }
+.pat-bank-row .list-main { min-width: 0; }
+.pat-bank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pat-bank-del { flex-shrink: 0; color: var(--red); margin-left: auto; }

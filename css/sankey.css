@@ -1,0 +1,47 @@
+/* sankey.css: diagrama de flujo "Adónde va tu dinero" (js/sankey.js). */
+
+.sankey { width: 100%; }
+.sankey svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sankey .sk-link { transition: fill-opacity .15s; }
+.sankey .sk-link:hover { fill-opacity: .5; }
+.sankey .tap { cursor: pointer; }
+
+.sankey .sk-pill.has-kids { cursor: pointer; }
+.sk-svg { width: 100%; }
+
+/* Desglose de un nodo (móvil, al tocar) y pista */
+.sk-detail { margin-top: 8px; min-width: 0; }
+.sk-hint { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
+.sk-detail-card { background: var(--soft); border-radius: 16px; padding: 10px 12px; }
+.sk-detail-head, .sk-detail-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sk-detail-head { font-weight: 800; font-size: 13px; justify-content: space-between; margin-bottom: 6px; }
+.sk-detail-row { font-size: 13px; padding: 3px 0; }
+.sk-detail-row i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sk-detail-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.sk-detail-row b, .sk-detail-head b { white-space: nowrap; font-weight: 800; }
+
+/* Cabecera de tarjeta con título a la izquierda y botón expandir a la derecha */
+.sk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.sk-head > :first-child { min-width: 0; }
+
+.sk-expand {
+  width: 38px; height: 38px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; background: var(--soft); color: var(--gold);
+}
+.sk-expand:active { background: var(--line); }
+
+/* Pantalla completa */
+.sk-full {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  padding: var(--safe-top) 12px var(--safe-bottom);
+  overflow: auto;
+}
+.sk-full-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 4px; }
+.sk-full-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.sk-full-body {
+  flex: 1; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 8px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center;
+}

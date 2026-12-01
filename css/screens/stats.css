@@ -1,0 +1,57 @@
+/* Pantalla Stats (prefijo st-) */
+
+.st-picker { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.st-picker-cur { font-size: 20px; font-weight: 800; }
+.st-next .ic { transform: rotate(180deg); }
+
+/* Resumen */
+.st-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.st-stat { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 14px 16px; min-width: 0; }
+.st-stat.st-wide { grid-column: auto; }
+.st-stat-label { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.st-stat-value { font-size: 20px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; overflow-wrap: anywhere; }
+.st-stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.st-empty { padding: 4px; }
+
+/* Categorías */
+.st-none { color: var(--muted); text-align: center; padding: 12px 0; }
+.st-cat { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.st-cat-main { flex: 1; min-width: 0; }
+.st-cat-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.st-cat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-cat-amt { font-weight: 800; font-size: 14px; white-space: nowrap; }
+.st-cat-amt em { font-style: normal; color: var(--muted); font-weight: 700; margin-left: 2px; }
+.st-cat-bar .progress { height: 8px; }
+
+/* Gráfico de barras */
+.st-chart { width: 100%; height: auto; display: block; }
+.st-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+.st-ytick { font-size: 10px; fill: var(--muted); font-weight: 600; }
+.st-xtick { font-size: 11px; fill: var(--muted); font-weight: 600; text-transform: capitalize; }
+.st-xtick.cur { fill: var(--text); font-weight: 800; }
+.st-bar-inc { fill: var(--green); }
+.st-bar-exp { fill: var(--red); }
+.st-legend { display: flex; justify-content: center; gap: 18px; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.st-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.st-sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.st-sw.inc { background: var(--green); }
+.st-sw.exp { background: var(--red); }
+
+/* Puntuación */
+.st-score-card { text-align: center; padding: 20px 18px 14px; }
+.st-gauge { width: 100%; max-width: 280px; height: auto; display: block; margin: 0 auto; }
+.st-score { font-size: 46px; font-weight: 800; fill: var(--accent); letter-spacing: -.03em; }
+.st-score-of { font-size: 11px; fill: var(--muted); font-weight: 700; }
+.st-sub { font-size: 13px; font-weight: 800; color: var(--muted); margin: 16px 4px 8px; }
+.st-notes { display: flex; flex-direction: column; gap: 8px; }
+.st-note { display: flex; gap: 12px; align-items: flex-start; background: var(--soft); border-radius: 18px; padding: 12px 14px; }
+.st-note-ic { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--card); margin-top: 1px; }
+.st-note.good .st-note-ic { background: var(--green); }
+.st-note.warn .st-note-ic { background: var(--red); }
+.st-note-title { font-weight: 800; }
+.st-note-text { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+/* Sankey (Adónde va tu dinero) */
+.st-sk-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.st-sk-toggle { margin: 4px 0 14px; }
+.st-sk .empty { padding: 12px 0 4px; }

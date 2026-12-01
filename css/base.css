@@ -1,0 +1,418 @@
+/*
+ * base.css: tokens, reset y componentes comunes de "Mis Finanzas".
+ *
+ * TEMAS (v1.2): app.js (App.theme) pone en <html> data-theme="light|dark" y data-accent="gold|green|blue|purple|terracotta",
+ *  y la variable --app-zoom (escala de letra). TODAS las pantallas deben usar los tokens de abajo, nunca colores fijos
+ *  para fondos, textos o bordes (los colores de marca/categoría y las tarjetas bancarias no cambian con el tema).
+ *
+ * TOKENS: --bg --card --soft --line --text --muted --input-bg --overlay --shadow --shadow-sm
+ *         --green --green-soft --red --red-soft --chart-grid --accent --accent-2 --on-accent --on-danger
+ *         (--gold y --gold-2 son alias de --accent y --accent-2)
+ *         --card-glass (--card algo translúcida, para barras con blur), --accent-shadow
+ *
+ * CLASES REUTILIZABLES (resumen)
+ *  Layout:    .screen (la pone app.js; ya lleva padding, deja sitio a la barra inferior y a la barra superior),
+ *             .screen-full (sin barra inferior ni superior: onboarding y ajustes),
+ *             .screen-header, .screen-title, .screen-sub, .section-title (etiqueta en mayúsculas),
+ *             .row (flex en fila, centrado), .row-between, .grow, .col, .gap-4/8/12/16, .mt-8/16/24, .center
+ *  Tarjetas:  .card (--card, radio 24, sombra), .card-soft (fondo --soft, sin sombra), .card-pad-lg
+ *  Botones:   .btn + .btn-primary (píldora de acento a todo el ancho) | .btn-secondary | .btn-danger | .btn-ghost
+ *             modificadores: .btn-inline (ancho automático), .btn-sm; .icon-btn (circular 40px, para iconos),
+ *             .round-btn (+ .round-btn-label dentro de .round-actions) para Gasto/Ingreso/Transferencia
+ *  Chips:     .chips (fila con scroll horizontal), .chip, .chip.active; .segmented > button(.active) (pestañas internas)
+ *  Formularios: .field, .label, .input, .select, .textarea, .search (caja con icono, ver abajo), .money-input
+ *  Listas:    .list > .list-item > (.badge) .list-main(.list-title .list-sub) .list-amount(.pos/.neg);
+ *             .list-group-title (cabecera de grupo), .list-item.tappable
+ *  Hoja inferior: .sheet-layer > .sheet-backdrop + .sheet (.sheet-handle .sheet-head .sheet-title .sheet-body .sheet-actions)
+ *             (se crean con App.ui.sheet; .sheet-actions = fila de botones; .confirm-text)
+ *  Otros:     .toast, .progress > .progress-bar (+ .progress.over = roja, .progress.thin), .badge / .badge-text,
+ *             .ring / .ring-center, .empty (.empty-icon .empty-title .empty-text), .big-number, .muted, .pos, .neg,
+ *             .tag (etiqueta pequeña), .divider
+ *  Logos:     .badge.brand-badge (App.ui.brandBadge: logo mono blanco / imagen en círculo / iniciales) con
+ *             img.brand-logo-mono | img.brand-logo-img dentro. La hoja de edición de catálogos vive en css/catalog.css (cat-*)
+ *  Barra inferior: .tabbar > .tab(.active) > .tab-icon (+ .tab-dot) + .tab-label (la construye app.js)
+ *  Barra superior: #topbar.topbar > button#btn-theme.topbar-btn (sol/luna) + button#btn-settings.topbar-btn (engranaje)
+ *  Variables útiles: --nav-h (alto de la barra), --safe-top / --safe-bottom (ya compensan la escala de letra),
+ *             --app-zoom (escala de letra; las alturas basadas en vh/dvh deben dividirse entre ella), --shadow, --shadow-sm
+ */
+
+/* ---------- Tokens: tema claro (por defecto) ---------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #F4EFE6;
+  --card: #FFFFFF;
+  --soft: #F2EADB;
+  --line: #E4DACA;
+  --text: #1E1712;
+  --muted: #A69C90;
+  --input-bg: #FFFDF8;
+  --overlay: rgba(30, 23, 18, .45);
+  --card-glass: rgba(255, 255, 255, .94);
+
+  --shadow: 0 6px 24px rgba(60, 40, 10, .08);
+  --shadow-sm: 0 2px 8px rgba(60, 40, 10, .07);
+  --shadow-sheet: 0 -10px 40px rgba(30, 23, 18, .2);
+
+  --green: #2E7D4F;
+  --green-soft: #E3F1E7;
+  --red: #C8694E;
+  --red-soft: #F8E3DD;
+  --on-danger: #FFFFFF;
+  --chart-grid: #ECE4D6;
+
+  /* Acento por defecto: gold */
+  --accent: #8B6D3A;
+  --accent-2: #C9A54A;
+  --on-accent: #FFFFFF;
+  --accent-shadow: rgba(139, 109, 58, .28);
+}
+
+/* ---------- Tokens: tema oscuro ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #15120F;
+  --card: #1F1B17;
+  --soft: #2A251F;
+  --line: #3A332B;
+  --text: #F3ECE2;
+  --muted: #9A8F82;
+  --input-bg: #26211C;
+  --overlay: rgba(0, 0, 0, .6);
+  --card-glass: rgba(31, 27, 23, .92);
+
+  --shadow: 0 6px 24px rgba(0, 0, 0, .35);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .3);
+  --shadow-sheet: 0 -10px 40px rgba(0, 0, 0, .55);
+
+  --green: #5DBB84;
+  --green-soft: #1E3327;
+  --red: #E58A70;
+  --red-soft: #3A2420;
+  --on-danger: #1F0E09;
+  --chart-grid: #332D26;
+
+  /* gold en oscuro (por defecto y con data-accent="gold") */
+  --accent: #B8914A;
+  --accent-2: #D9B65E;
+  --on-accent: #16120E;
+  --accent-shadow: rgba(217, 182, 94, .22);
+}
+
+/* ---------- Acentos (claro) ---------- */
+[data-accent="gold"]       { --accent: #8B6D3A; --accent-2: #C9A54A; --on-accent: #FFFFFF; --accent-shadow: rgba(139, 109, 58, .28); }
+[data-accent="green"]      { --accent: #2E7D4F; --accent-2: #5DBB84; --on-accent: #FFFFFF; --accent-shadow: rgba(46, 125, 79, .28); }
+[data-accent="blue"]       { --accent: #0B5CAB; --accent-2: #4C8FD6; --on-accent: #FFFFFF; --accent-shadow: rgba(11, 92, 171, .28); }
+[data-accent="purple"]     { --accent: #6E59C9; --accent-2: #9C8AE6; --on-accent: #FFFFFF; --accent-shadow: rgba(110, 89, 201, .28); }
+[data-accent="terracotta"] { --accent: #B5543A; --accent-2: #E08A6B; --on-accent: #FFFFFF; --accent-shadow: rgba(181, 84, 58, .28); }
+
+/* ---------- Acentos (oscuro: versión algo más clara) ---------- */
+[data-theme="dark"][data-accent="gold"]       { --accent: #B8914A; --accent-2: #D9B65E; --on-accent: #16120E; --accent-shadow: rgba(217, 182, 94, .22); }
+[data-theme="dark"][data-accent="green"]      { --accent: #46A06A; --accent-2: #7CD0A0; --on-accent: #0B1A12; --accent-shadow: rgba(124, 208, 160, .2); }
+[data-theme="dark"][data-accent="blue"]       { --accent: #3A82CE; --accent-2: #6BA7E8; --on-accent: #FFFFFF; --accent-shadow: rgba(107, 167, 232, .22); }
+[data-theme="dark"][data-accent="purple"]     { --accent: #8C79E0; --accent-2: #B2A3F0; --on-accent: #FFFFFF; --accent-shadow: rgba(178, 163, 240, .22); }
+[data-theme="dark"][data-accent="terracotta"] { --accent: #D0694F; --accent-2: #EBA085; --on-accent: #1A0D08; --accent-shadow: rgba(235, 160, 133, .2); }
+
+/* ---------- Constantes y alias ---------- */
+:root {
+  /* alias: el código existente que usa --gold respeta el acento elegido */
+  --gold: var(--accent);
+  --gold-2: var(--accent-2);
+
+  --radius: 24px;
+  --pill: 999px;
+
+  --app-zoom: 1; /* app.js lo cambia según el tamaño de letra (1 / 1.12 / 1.25) */
+  --nav-h: 64px;
+  /* env() también se escala con zoom, así que se compensa */
+  --safe-top: calc(env(safe-area-inset-top, 0px) / var(--app-zoom, 1));
+  --safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--app-zoom, 1));
+  --maxw: 480px;
+}
+
+/* ---------- Reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+body.no-scroll { overflow: hidden; }
+h1, h2, h3, h4, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; text-decoration: none; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+.ic { display: block; flex-shrink: 0; }
+
+/* ---------- Contenedor y pantallas ---------- */
+/* Escala de letra: CSS zoom sobre el contenedor de la app (y sobre lo que cuelga de <body>: hojas y toast) */
+#app, .sheet-layer, .toast { zoom: var(--app-zoom, 1); }
+
+#app {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: calc(100dvh / var(--app-zoom, 1));
+  position: relative;
+}
+
+/* Pantalla: arriba deja sitio a la barra superior (botones tema/ajustes); abajo, a la barra inferior fija */
+.screen {
+  --screen-pt: calc(var(--safe-top) + 56px);
+  padding: var(--screen-pt) 18px calc(var(--nav-h) + var(--safe-bottom) + 28px);
+}
+/* Sin barra inferior ni superior (onboarding y ajustes) */
+.screen.screen-full {
+  --screen-pt: calc(var(--safe-top) + 18px);
+  padding-top: var(--screen-pt);
+  padding-bottom: calc(var(--safe-bottom) + 24px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: calc(100dvh / var(--app-zoom, 1));
+}
+.screen-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.screen-title { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.screen-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.section-title {
+  font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); margin: 22px 4px 10px;
+}
+.big-number { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+
+/* ---------- Utilidades ---------- */
+.row { display: flex; align-items: center; }
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.col { display: flex; flex-direction: column; }
+.grow { flex: 1; min-width: 0; }
+.center { text-align: center; }
+.gap-4 { gap: 4px; } .gap-8 { gap: 8px; } .gap-12 { gap: 12px; } .gap-16 { gap: 16px; }
+.mt-8 { margin-top: 8px; } .mt-16 { margin-top: 16px; } .mt-24 { margin-top: 24px; }
+.muted { color: var(--muted); }
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+.divider { height: 1px; background: var(--line); margin: 12px 0; border: 0; }
+.tag {
+  display: inline-block; padding: 3px 9px; border-radius: var(--pill);
+  background: var(--soft); color: var(--accent); font-size: 12px; font-weight: 700;
+}
+
+/* ---------- Tarjetas ---------- */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+.card + .card { margin-top: 14px; }
+.card-soft { background: var(--soft); border-radius: var(--radius); padding: 16px; }
+.card-pad-lg { padding: 24px; }
+
+/* ---------- Botones ---------- */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 52px; padding: 0 22px;
+  border-radius: var(--pill); font-weight: 700; font-size: 16px;
+  transition: transform .12s ease, opacity .15s ease;
+}
+.btn:active { transform: scale(.98); }
+.btn[disabled], .btn.disabled { opacity: .45; pointer-events: none; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  color: var(--on-accent); box-shadow: 0 6px 16px var(--accent-shadow);
+}
+.btn-secondary { background: var(--soft); color: var(--accent); border: 1px solid var(--line); }
+.btn-danger { background: var(--red); color: var(--on-danger); }
+.btn-ghost { color: var(--accent); min-height: 44px; }
+.btn-inline { display: inline-flex; width: auto; }
+.btn-sm { min-height: 38px; padding: 0 16px; font-size: 14px; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--soft); color: var(--text); flex-shrink: 0;
+}
+.icon-btn:active { background: var(--line); }
+
+/* Botones redondos de acción (Gasto / Ingreso / Transferencia) */
+.round-actions { display: flex; justify-content: space-around; gap: 12px; }
+.round-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+.round-btn .round-btn-icon {
+  width: 60px; height: 60px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--card); color: var(--accent); box-shadow: var(--shadow-sm);
+}
+.round-btn-label { font-size: 13px; font-weight: 700; }
+
+/* ---------- Chips y segmentado ---------- */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: var(--pill);
+  background: var(--soft); color: var(--text); font-weight: 600; font-size: 14px;
+  border: 1px solid transparent;
+}
+.chip.active { background: var(--accent); color: var(--on-accent); }
+
+.segmented { display: flex; background: var(--soft); border-radius: var(--pill); padding: 4px; gap: 4px; }
+.segmented > button { flex: 1; padding: 9px 8px; border-radius: var(--pill); font-weight: 700; font-size: 14px; color: var(--muted); }
+.segmented > button.active { background: var(--card); color: var(--accent); box-shadow: var(--shadow-sm); }
+
+/* ---------- Formularios ---------- */
+.field { display: block; margin-bottom: 14px; }
+.label { display: block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 4px 6px; }
+.input, .select, .textarea {
+  width: 100%; min-height: 50px; padding: 12px 16px;
+  background: var(--input-bg); color: var(--text);
+  border: 1.5px solid var(--line); border-radius: 18px;
+  font-size: 16px; outline: none; appearance: none; -webkit-appearance: none;
+}
+.textarea { min-height: 84px; resize: vertical; }
+.input:focus, .select:focus, .textarea:focus { border-color: var(--accent-2); }
+.input::placeholder, .textarea::placeholder { color: var(--muted); }
+.select option { background: var(--card); color: var(--text); }
+
+/* Buscador: <label class="search"> icono + <input> */
+.search { display: flex; align-items: center; gap: 10px; padding: 0 16px; min-height: 46px; background: var(--soft); border-radius: var(--pill); color: var(--muted); }
+.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 16px; color: var(--text); }
+.search input::placeholder { color: var(--muted); }
+
+/* Input de dinero grande (App.ui.moneyInput) */
+.money-input { text-align: center; }
+.money-input-field {
+  width: 100%; border: 0; background: transparent; outline: none; text-align: center;
+  font-size: 40px; font-weight: 800; letter-spacing: -.02em; color: var(--text); padding: 8px 0;
+}
+.money-input-field::placeholder { color: var(--line); }
+
+/* ---------- Listas ---------- */
+.list { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.list-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.list-item + .list-item { border-top: 1px solid var(--line); }
+.list-item.tappable { cursor: pointer; }
+.list-item.tappable:active { background: var(--soft); }
+.list-main { flex: 1; min-width: 0; }
+.list-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-amount { font-weight: 800; white-space: nowrap; }
+.list-group-title { font-size: 13px; font-weight: 800; color: var(--muted); padding: 14px 16px 6px; background: var(--card); }
+
+/* ---------- Insignias, progreso, anillo ---------- */
+/* El texto blanco de .badge va sobre colores de marca/categoría, que no cambian con el tema */
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; color: #fff; flex-shrink: 0;
+}
+.badge-text { font-weight: 800; letter-spacing: .02em; }
+.brand-badge { overflow: hidden; position: relative; }
+.brand-badge img { display: block; max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
+
+.progress { height: 10px; background: var(--soft); border-radius: var(--pill); overflow: hidden; }
+.progress.thin { height: 6px; }
+.progress-bar { height: 100%; border-radius: var(--pill); background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .3s ease; }
+.progress.over .progress-bar { background: var(--red); }
+
+.ring { position: relative; display: inline-block; flex-shrink: 0; }
+.ring svg { display: block; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14%; }
+
+/* ---------- Estado vacío ---------- */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 48px 24px; }
+.empty-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.empty-title { font-size: 20px; font-weight: 800; }
+.empty-text { color: var(--muted); max-width: 280px; }
+.empty .btn { margin-top: 8px; }
+
+/* ---------- Hoja inferior ---------- */
+.sheet-layer { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.sheet-backdrop { position: absolute; inset: 0; background: var(--overlay); opacity: 0; transition: opacity .25s ease; pointer-events: auto; }
+.sheet {
+  position: absolute; bottom: 0; left: 50%;
+  width: 100%; max-width: var(--maxw);
+  max-height: 92vh; max-height: 92dvh; max-height: calc(92dvh / var(--app-zoom, 1));
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text); border-radius: 28px 28px 0 0;
+  box-shadow: var(--shadow-sheet);
+  transform: translate(-50%, 100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+  pointer-events: auto;
+}
+.sheet-layer.open .sheet-backdrop { opacity: 1; }
+.sheet-layer.open .sheet { transform: translate(-50%, 0); }
+.sheet-handle { width: 42px; height: 5px; border-radius: 3px; background: var(--line); margin: 10px auto 2px; flex-shrink: 0; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px 4px 22px; flex-shrink: 0; }
+.sheet-title { font-size: 20px; font-weight: 800; }
+.sheet-body { padding: 10px 18px calc(var(--safe-bottom) + 22px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sheet-actions { display: flex; gap: 10px; margin-top: 18px; }
+.confirm-text { font-size: 16px; padding: 4px 4px 0; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px); z-index: 1000;
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  max-width: min(90vw, 420px); max-width: min(calc(90vw / var(--app-zoom, 1)), 420px);
+  padding: 12px 20px; border-radius: var(--pill);
+  background: var(--text); color: var(--bg); font-weight: 600; font-size: 14px; text-align: center;
+  box-shadow: var(--shadow); transition: opacity .2s ease, transform .2s ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.top { bottom: auto; top: calc(var(--safe-top) + 16px); transform: translate(-50%, -12px); }
+.toast.top.show { transform: translate(-50%, 0); }
+
+/* ---------- Barra de navegación inferior ---------- */
+.tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: var(--maxw); z-index: 50;
+  display: flex; align-items: stretch;
+  height: calc(var(--nav-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+  background: var(--card);
+  background: var(--card-glass);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+.tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--muted); font-size: 11px; font-weight: 500;
+}
+.tab.active { color: var(--accent); font-weight: 800; }
+.tab-icon { position: relative; display: flex; }
+.tab-label { line-height: 1; }
+.tab-dot {
+  position: absolute; top: -2px; right: -4px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--red); border: 2px solid var(--card); box-sizing: content-box;
+}
+
+/* ---------- Barra superior (tema y ajustes) ---------- */
+/* Fija, discreta, centrada con el mismo ancho máximo que la app. Solo los botones reciben toques. */
+.topbar {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: var(--maxw); z-index: 55;
+  display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+  padding: calc(var(--safe-top) + 8px) 14px 0;
+  pointer-events: none;
+}
+.topbar-btn {
+  pointer-events: auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--card);
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  transition: transform .12s ease, background .15s ease;
+}
+.topbar-btn:active { transform: scale(.92); background: var(--soft); }
+.topbar-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }

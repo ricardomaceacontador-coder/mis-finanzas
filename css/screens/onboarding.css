@@ -1,0 +1,142 @@
+/* Onboarding: todas las clases llevan prefijo .ob- para no chocar con otras pantallas. */
+
+.screen[data-screen="onboarding"] { display: flex; flex-direction: column; }
+.ob { flex: 1; display: flex; flex-direction: column; width: 100%; }
+.ob-body { flex: 1; padding-bottom: 28px; }
+/* Barra del botón fija abajo (sticky) con fondo crema y degradado */
+.ob-foot {
+  position: sticky; bottom: 0; z-index: 5;
+  margin: auto -18px calc(-24px - var(--safe-bottom));
+  padding: 26px 18px calc(var(--safe-bottom) + 20px);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 40%);
+}
+
+/* Barra superior */
+.ob-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 22px; min-height: 40px; }
+.ob-top .ob-bar { align-self: center; }
+.ob-back { background: transparent; }
+.ob-bar { flex: 1; height: 5px; border-radius: var(--pill); background: var(--line); overflow: hidden; }
+.ob-bar-fill { height: 100%; border-radius: var(--pill); background: linear-gradient(90deg, var(--gold-2), var(--gold)); transition: width .3s ease; }
+
+/* Títulos */
+.ob-title { font-size: 32px; font-weight: 900; letter-spacing: -.035em; line-height: 1.1; }
+.ob-title-sm { font-size: 28px; margin-bottom: 18px; }
+.ob-gold { color: var(--gold-2); }
+.ob-sub { color: var(--muted); font-size: 15px; margin: 10px 0 18px; }
+.ob-hint { text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+/* Paso nombre */
+.ob-name-wrap { margin-top: 28px; }
+.ob-name-input {
+  width: 100%; min-height: 64px; padding: 14px 22px;
+  background: var(--card); border: 2px solid var(--gold-2); border-radius: 24px;
+  font-size: 22px; font-weight: 700; outline: none; appearance: none; -webkit-appearance: none;
+}
+.ob-name-input::placeholder { color: var(--muted); font-weight: 600; }
+.ob-name-input:focus { border-color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-2) 20%, transparent); }
+
+/* Anillos */
+.ob-ring { display: flex; justify-content: center; margin: 10px 0 18px; }
+.ob-ring-salary { margin: 34px 0 6px; }
+.ob-ring .ring-center { padding: 15%; }
+.ob-ring .money-input { width: 100%; }
+.ob-ring .money-input-field { font-size: 34px; padding: 4px 0; }
+.ob-ring-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; }
+.ob-ring-amt { font-weight: 900; letter-spacing: -.03em; line-height: 1.05; color: var(--green); white-space: nowrap; }
+.ob-ring-amt.over { color: var(--red); }
+.ob-ring-lbl { font-size: 14px; font-weight: 700; color: var(--green); }
+.ob-ring-lbl.over { color: var(--red); }
+
+/* Fila de categorías */
+.ob-cats { flex: 1; display: flex; justify-content: space-between; gap: 4px; min-width: 0; }
+.ob-cat { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.ob-cat-dot {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--soft); color: var(--muted); transition: background .2s ease;
+}
+.ob-cat-dot.on { color: #fff; } /* fondo = color de categoria (marca) */
+.ob-cat-amt { font-size: 11px; font-weight: 800; min-height: 14px; line-height: 14px; white-space: nowrap; }
+@media (min-width: 400px) { .ob-cat-dot { width: 44px; height: 44px; } }
+
+/* Tarjeta de categoría */
+.ob-card { padding: 20px; }
+.ob-card-name { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.ob-card-sub { color: var(--muted); font-size: 14px; }
+.ob-card-input { margin-top: 14px; }
+.ob-subs-total { font-size: 26px; font-weight: 900; letter-spacing: -.02em; margin-top: 14px; }
+
+/* Botones del paso de presupuesto */
+.ob-confirm { color: #fff; box-shadow: var(--shadow); } /* fondo = color de categoria (inline) */
+.ob-later { background: var(--soft); color: var(--accent); }
+
+/* Cuadrícula de suscripciones */
+.ob-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.ob-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-height: 108px; padding: 12px 6px 10px;
+  background: var(--soft); border: 2px solid transparent; border-radius: 18px;
+  font-size: 12.5px; font-weight: 700; text-align: center; line-height: 1.2; min-width: 0;
+}
+.ob-tile:active { transform: scale(.97); }
+.ob-tile-wrap { position: relative; display: flex; min-width: 0; }
+.ob-tile-wrap .ob-tile { flex: 1; }
+.ob-tile .badge { flex-shrink: 0; }
+/* Botón ✕ de quitar de la lista (modo edición) */
+.ob-tile-x {
+  position: absolute; top: -6px; right: -4px; z-index: 2;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--text); color: var(--bg); border: 2px solid var(--bg);
+  box-shadow: var(--shadow-sm);
+}
+.ob-tile-x:active { transform: scale(.92); }
+/* Baldosa "+ Nuevo" */
+.ob-tile-new { background: transparent; border: 2px dashed var(--gold-2); color: var(--gold-2); }
+.ob-tile-plus {
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed var(--gold-2); color: var(--gold-2);
+}
+/* Barra "Editar lista" / "Restaurar servicios" */
+.ob-grid-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; min-height: 28px; }
+.ob-link { background: none; border: 0; padding: 4px 0; font-size: 13px; font-weight: 800; color: var(--gold-2); }
+.ob-link:active { opacity: .6; }
+.ob-link-soft { font-weight: 700; color: var(--muted); text-decoration: underline; }
+.ob-subs .ob-grid { margin-top: 6px; }
+.ob-tile-name { overflow-wrap: anywhere; }
+.ob-tile-amt { font-size: 12px; font-weight: 800; min-height: 15px; white-space: nowrap; }
+
+/* Hoja de precio */
+.ob-sheet-label { margin-top: 2px; text-align: center; }
+.ob-sheet-money { background: var(--card); border-radius: 18px; margin-top: 4px; padding: 6px 10px; }
+
+/* Resumen */
+.ob-card-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.ob-remaining { font-size: 17px; margin: 6px 0 14px; }
+.ob-remaining strong { font-weight: 900; }
+.ob-flow { display: flex; flex-direction: column; gap: 12px; }
+.ob-flow-name { font-weight: 700; font-size: 14px; }
+.ob-flow-amt { font-weight: 800; font-size: 14px; }
+.ob-flow-row .progress { margin-top: 6px; }
+.ob-sec { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin: 24px 2px 10px; }
+.ob-items { display: flex; flex-direction: column; gap: 10px; }
+.ob-item { display: flex; align-items: flex-start; gap: 12px; background: var(--soft); border-radius: 18px; padding: 13px 14px; }
+.ob-item-title { font-weight: 800; }
+.ob-item-text { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.ob-item-ic {
+  width: 28px; height: 28px; border-radius: 50%; color: var(--card); flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; line-height: 1;
+}
+.ob-item-ic.sm { width: 22px; height: 22px; font-size: 14px; }
+.ob-item-ic.ok { background: var(--green); }
+.ob-item-ic.warn { background: var(--red); }
+.ob-empty { color: var(--muted); font-size: 14px; padding: 4px 2px; }
+
+/* Final */
+.ob-chart { padding: 18px 16px 14px; margin-top: 4px; }
+.ob-chart svg, .ob-gauge svg { display: block; width: 100%; height: auto; }
+.ob-axis { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ob-gauge { margin-top: 14px; text-align: center; padding: 18px 24px 14px; }
+.ob-gauge-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+.ob-gauge svg { max-width: 280px; margin: 0 auto; }

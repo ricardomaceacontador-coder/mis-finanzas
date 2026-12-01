@@ -1,0 +1,125 @@
+/* Pantalla Ajustes (prefijo aj-). Solo tokens CSS: válido en claro y oscuro. */
+
+.aj-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.aj-title { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+
+.aj-section { margin: 22px 4px 10px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.aj-sub { font-size: 13px; font-weight: 800; color: var(--muted); padding: 14px 16px 6px; }
+
+.aj-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+
+.aj-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px;
+  padding: 12px 16px; text-align: left; color: var(--text);
+}
+.aj-row + .aj-row, .aj-block + .aj-row, .aj-row + .aj-block, .aj-block + .aj-block { border-top: 1px solid var(--line); }
+button.aj-row:active, .aj-row.tappable:active { background: var(--soft); }
+.aj-ico {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--soft); color: var(--accent);
+}
+.aj-ico.red { background: var(--red-soft, var(--soft)); color: var(--red); }
+.aj-label { flex: 1; min-width: 0; font-weight: 600; }
+.aj-label small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.aj-value { color: var(--muted); font-size: 14px; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aj-chev { color: var(--muted); display: flex; }
+.aj-danger { color: var(--red); }
+
+.aj-block { padding: 14px 16px; }
+.aj-block-label { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.aj-note { font-size: 13px; color: var(--muted); padding: 12px 16px 14px; line-height: 1.45; }
+
+.aj-input {
+  width: 100%; min-height: 46px; padding: 10px 14px;
+  background: var(--input-bg, var(--card)); color: var(--text);
+  border: 1.5px solid var(--line); border-radius: 16px; font-size: 16px; outline: none;
+  appearance: none; -webkit-appearance: none;
+}
+.aj-input:focus { border-color: var(--accent-2); }
+.aj-input.sm { width: auto; min-width: 0; }
+
+/* Controles segmentados */
+.aj-seg { display: flex; background: var(--soft); border-radius: var(--pill); padding: 4px; gap: 4px; }
+.aj-seg > button { flex: 1; padding: 9px 6px; border-radius: var(--pill); font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.aj-seg > button.on { background: var(--card); color: var(--accent); box-shadow: var(--shadow-sm); }
+
+/* Opciones de tema con miniatura */
+.aj-theme { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; text-align: left; color: var(--text); }
+.aj-theme + .aj-theme { border-top: 1px solid var(--line); }
+.aj-theme:active { background: var(--soft); }
+.aj-thumb {
+  width: 46px; height: 32px; border-radius: 9px; flex-shrink: 0; overflow: hidden;
+  border: 1.5px solid var(--line); display: flex; position: relative;
+}
+.aj-thumb i { flex: 1; display: block; position: relative; }
+.aj-thumb i::after { content: ""; position: absolute; left: 18%; right: 18%; top: 30%; height: 38%; border-radius: 3px; }
+.aj-thumb .l { background: #F4EFE6; } .aj-thumb .l::after { background: #fff; box-shadow: 0 0 0 1px #E4DACA; }
+.aj-thumb .d { background: #15120F; } .aj-thumb .d::after { background: #2A251F; }
+.aj-thumb .clk { position: absolute; right: 3px; bottom: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 1.5px solid #8B6D3A; }
+.aj-tcheck { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: transparent; flex-shrink: 0; }
+.aj-theme.on .aj-tcheck { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+
+.aj-times { display: flex; align-items: center; gap: 10px; padding: 4px 16px 14px; }
+.aj-times label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); flex: 1; }
+.aj-times input { flex: 1; min-width: 0; }
+
+/* Colores de acento */
+.aj-accents { display: flex; gap: 14px; flex-wrap: wrap; }
+.aj-acc {
+  width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: #fff; border: 3px solid var(--card); box-shadow: 0 0 0 2px transparent;
+}
+.aj-acc.on { box-shadow: 0 0 0 2px var(--text); }
+
+/* Interruptor */
+.aj-switch { width: 50px; height: 30px; border-radius: 999px; background: var(--line); position: relative; flex-shrink: 0; transition: background .2s ease; }
+.aj-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s ease;
+}
+.aj-switch.on { background: var(--accent); }
+.aj-switch.on::after { transform: translateX(20px); }
+
+/* Salario */
+.aj-sal { display: flex; align-items: center; gap: 12px; }
+.aj-sal .money-input { flex: 1; text-align: left; }
+.aj-sal .money-input-field { font-size: 26px; text-align: left; padding: 4px 0; }
+.aj-day { width: 76px; text-align: center; }
+.aj-save { margin-top: 12px; }
+
+/* Listas de catálogo */
+.aj-brand { padding-top: 10px; padding-bottom: 10px; }
+.aj-link { color: var(--accent); font-weight: 700; }
+
+.aj-about { text-align: center; padding: 18px 16px; }
+.aj-about b { display: block; font-size: 17px; }
+.aj-about span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+.aj-wipe-input { margin-top: 12px; }
+
+/* App en tu teléfono */
+.aj-ico.green { background: var(--green-soft, var(--soft)); color: var(--green); }
+.aj-static { cursor: default; }
+.aj-pwa .btn { width: 100%; }
+
+.aj-howto-intro { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0 0 14px; }
+.aj-warn {
+  display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 16px;
+  font-size: 13.5px; line-height: 1.45; color: var(--text);
+}
+.aj-guide { background: var(--soft); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+.aj-guide-title { display: flex; align-items: center; gap: 8px; font-weight: 800; margin-bottom: 10px; }
+.aj-tag {
+  font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: var(--pill); background: var(--accent); color: var(--on-accent, #fff);
+}
+.aj-steps { display: flex; flex-direction: column; gap: 10px; }
+.aj-step { display: flex; align-items: center; gap: 10px; }
+.aj-step-n {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: var(--muted); border: 1.5px solid var(--line);
+}
+.aj-step .aj-ico { background: var(--card); }
+.aj-step-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }

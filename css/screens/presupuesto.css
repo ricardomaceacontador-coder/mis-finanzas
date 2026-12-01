@@ -1,0 +1,109 @@
+/* Pantalla Presupuesto (prefijo pr-) */
+
+/* Cabecera verde pegada arriba: compensa el padding superior de .screen.
+   SUPOSICION: el nucleo sube el padding superior de .screen a calc(var(--safe-top) + 56px) (barra sol/engranaje).
+   Si el nucleo define --screen-pt con ese valor, se usa; si no, se asume 56px. El padding interno de la cabecera
+   usa 56px fijos para que el titulo y los meses queden SIEMPRE por debajo de la barra superior. */
+.pr-head {
+  margin: calc(-1 * var(--screen-pt, calc(var(--safe-top) + 56px))) -18px 0;
+  padding: calc(var(--safe-top) + 56px) 18px 52px;
+  background: linear-gradient(135deg, #2F5E46, #3C7A58);
+  color: #fff;
+  border-radius: 0 0 28px 28px;
+}
+.pr-head-title { font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; text-align: center; margin-bottom: 8px; }
+.pr-months { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pr-month-side {
+  flex: 1; min-width: 0; padding: 8px 4px; color: rgba(255, 255, 255, .55);
+  font-size: 15px; font-weight: 600; white-space: nowrap;
+}
+.pr-month-side:first-child { text-align: left; }
+.pr-month-side:last-child { text-align: right; }
+.pr-month-side:active { color: #fff; }
+.pr-month-cur { flex: 0 0 auto; font-size: 28px; font-weight: 800; letter-spacing: -.02em; color: #fff; white-space: nowrap; }
+
+/* Tarjeta principal que solapa la cabecera */
+.pr-card { position: relative; margin-top: -32px; padding: 18px 14px 16px; }
+
+/* Barra de gasto */
+.pr-prog { padding: 0 4px 16px; }
+.pr-prog-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.pr-prog-flag { color: var(--red); }
+.pr-prog-track { height: 22px; border-radius: 999px; background: var(--green-soft); overflow: hidden; }
+.pr-prog-fill { height: 100%; border-radius: 999px; background: var(--green); transition: width .3s ease; min-width: 0; }
+.pr-prog.over .pr-prog-fill { background: var(--red); }
+.pr-prog-text { margin-top: 8px; text-align: center; font-weight: 800; font-size: 17px; color: var(--green); }
+.pr-prog.over .pr-prog-text { color: var(--red); }
+
+/* Calendario */
+.pr-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 2px; }
+.pr-dow { text-align: center; font-size: 12px; font-weight: 800; color: var(--muted); padding: 4px 0 6px; }
+.pr-day {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  height: 46px; border-radius: 14px; border: 2px solid transparent; font-weight: 600; font-size: 15px;
+}
+.pr-day:active { background: var(--soft); }
+.pr-day.today { border-color: var(--gold-2); background: color-mix(in srgb, var(--accent-2) 16%, var(--card)); font-weight: 800; }
+/* Seleccion: verde de la cabecera (fijo, igual que ella) con texto blanco; los puntos claros de abajo dependen de este fondo oscuro */
+.pr-day.sel { background: #2F5E46; color: #fff; border-color: #2F5E46; }
+.pr-day.sel.today { border-color: var(--gold-2); }
+.pr-day-n { line-height: 1; }
+.pr-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+.pr-dot { display: block; width: 6px; height: 6px; border-radius: 50%; }
+.pr-dot.exp { background: var(--red); }
+.pr-dot.inc { background: var(--green); }
+.pr-dot.hollow { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.pr-dot.exp.hollow { color: var(--red); }
+.pr-dot.inc.hollow { color: var(--green); }
+.pr-day.sel .pr-dot.exp:not(.hollow) { background: #FFB4A0; }
+.pr-day.sel .pr-dot.inc:not(.hollow) { background: #A8E6C0; }
+
+/* Lista del día */
+.pr-daybox { margin-top: 14px; background: var(--soft); border-radius: 20px; padding: 6px 4px; }
+.pr-daytitle { padding: 8px 12px 4px; font-weight: 800; font-size: 14px; color: var(--gold); }
+.pr-daytitle::first-letter { text-transform: uppercase; }
+.pr-daybox .list-item { padding: 10px 12px; }
+.pr-daybox .list-item + .list-item { border-top-color: var(--line); }
+.pr-dayempty { padding: 8px 12px 12px; color: var(--muted); font-size: 14px; }
+.pr-tbadge { background: var(--gold); }
+.pr-planned { opacity: .75; }
+
+/* Píldoras */
+.pr-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.pr-pill {
+  position: relative; display: flex; flex-direction: column; gap: 4px; text-align: left;
+  padding: 14px 14px 14px; border-radius: 22px; min-width: 0;
+}
+.pr-pill:active { transform: scale(.98); }
+.pr-pill.exp { background: var(--red-soft); }
+.pr-pill.inc { background: var(--green-soft); }
+.pr-pill-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.pr-pill-name { font-weight: 800; font-size: 14px; line-height: 1.2; }
+.pr-pill-plus { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--card); }
+.pr-pill.exp .pr-pill-plus { background: var(--red); }
+.pr-pill.inc .pr-pill-plus { background: var(--green); }
+.pr-pill-total { font-size: 19px; font-weight: 800; letter-spacing: -.02em; margin-top: 6px; }
+.pr-pill.exp .pr-pill-total { color: var(--red); }
+.pr-pill.inc .pr-pill-total { color: var(--green); }
+.pr-pill-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Sheet de recurrentes */
+.pr-sheet-empty { color: var(--muted); text-align: center; padding: 18px 8px 8px; }
+.pr-sheet-add { margin-top: 16px; }
+.pr-inactive { opacity: .55; }
+.pr-toggle { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 4px 4px 12px; }
+.pr-check { width: 22px; height: 22px; accent-color: var(--gold); }
+.pr-err { color: var(--red); font-weight: 700; font-size: 14px; margin: 0 4px 10px; }
+.pr-del { color: var(--red); margin-top: 6px; }
+
+/* Presupuesto por categoría */
+.pr-cat .list-main { display: flex; flex-direction: column; gap: 2px; }
+.pr-cat-bar { margin-top: 6px; }
+.pr-chev { color: var(--muted); display: flex; }
+.pr-bud-head { display: flex; justify-content: center; margin: 4px 0 8px; }
+.pr-bud-hint { text-align: center; color: var(--muted); font-size: 14px; }
+
+/* Resumen */
+.pr-summary { margin-top: 14px; padding: 16px 20px; }
+.pr-sum-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; font-size: 15px; }
+.pr-sum-row strong { font-size: 17px; font-weight: 800; }

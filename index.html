@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F4EFE6">
+  <title>Mis Finanzas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Finanzas">
+
+  <!-- Aplica tema/acento/escala antes del primer pintado (evita el destello). App.theme (js/app.js) toma el control después. -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("misfinanzas.v1");
+        var c = (raw && JSON.parse(raw) || {}).settings || {};
+        var d = document.documentElement, mode = "light";
+        if (c.theme === "dark") mode = "dark";
+        else if (c.theme === "system") mode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        else if (c.theme === "schedule") {
+          var f = String(c.scheduleFrom || "19:00").split(":"), t = String(c.scheduleTo || "06:00").split(":");
+          var a = +f[0] * 60 + +f[1], b = +t[0] * 60 + +t[1], n = new Date(), x = n.getHours() * 60 + n.getMinutes();
+          var inside = a === b ? false : (a < b ? (x >= a && x < b) : (x >= a || x < b));
+          mode = inside ? "dark" : "light";
+        }
+        d.setAttribute("data-theme", mode);
+        if (["gold", "green", "blue", "purple", "terracotta"].indexOf(c.accent) >= 0) d.setAttribute("data-accent", c.accent);
+        if ([1.12, 1.25].indexOf(c.fontScale) >= 0) d.style.setProperty("--app-zoom", String(c.fontScale));
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", mode === "dark" ? "#15120F" : "#F4EFE6");
+      } catch (e) { /* sin ajustes: tema claro por defecto */ }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/catalog.css">
+  <link rel="stylesheet" href="css/sankey.css">
+  <link rel="stylesheet" href="css/screens/onboarding.css">
+  <link rel="stylesheet" href="css/screens/patrimonio.css">
+  <link rel="stylesheet" href="css/screens/metas.css">
+  <link rel="stylesheet" href="css/screens/movimientos.css">
+  <link rel="stylesheet" href="css/screens/presupuesto.css">
+  <link rel="stylesheet" href="css/screens/stats.css">
+  <link rel="stylesheet" href="css/screens/ajustes.css">
+</head>
+<body>
+  <!-- Contenedor raíz: app.js construye aquí la pantalla y la barra inferior -->
+  <div id="app"></div>
+
+  <!-- Scripts clásicos (sin módulos, funciona con file://). Orden: utils, store, ui, pantallas, app -->
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/sankey.js"></script>
+  <script src="js/screens/onboarding.js"></script>
+  <script src="js/screens/patrimonio.js"></script>
+  <script src="js/screens/metas.js"></script>
+  <script src="js/screens/movimientos.js"></script>
+  <script src="js/screens/presupuesto.js"></script>
+  <script src="js/screens/stats.js"></script>
+  <script src="js/screens/ajustes.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
