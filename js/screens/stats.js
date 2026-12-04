@@ -33,6 +33,24 @@ App.screens = App.screens || {};
     );
   }
 
+  function buildMonthPdf() {
+    function p2(n) { return (n < 10 ? "0" : "") + n; }
+    return h("div", { class: "st-pdf" },
+      h("button", {
+        class: "btn btn-secondary btn-sm st-pdf-btn", type: "button",
+        onclick: function () {
+          if (App.reporte && typeof App.reporte.openSheet === "function") {
+            var last = new Date(selY, selM + 1, 0).getDate();
+            var pre = selY + "-" + p2(selM + 1) + "-";
+            App.reporte.openSheet({ from: pre + "01", to: pre + p2(last) });
+          } else {
+            UI.toast("Disponible pronto");
+          }
+        }
+      }, h("span", { html: UI.icon("download", 16) }), "Descargar PDF del mes")
+    );
+  }
+
   /* ---------- Resumen ---------- */
 
   function buildSummary(tot) {
@@ -226,6 +244,7 @@ App.screens = App.screens || {};
       var tot = store().monthTotals(selY, selM);
       root.appendChild(h("div", { class: "screen-header" }, h("h1", { class: "screen-title" }, "Stats")));
       root.appendChild(buildMonthPicker());
+      root.appendChild(buildMonthPdf());
 
       if (tot.income === 0 && tot.expense === 0) {
         root.appendChild(h("div", { class: "card st-empty" }, UI.emptyState({

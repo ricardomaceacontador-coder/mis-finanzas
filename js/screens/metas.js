@@ -566,13 +566,32 @@ App.screens = App.screens || {};
         var acc = null;
         try { acc = t.accountId ? S.account(t.accountId) : null; } catch (e) { acc = null; }
         var sub = (t.date ? U.fmtDate(t.date) : "") + (acc && acc.name ? " · " + acc.name : "");
-        hist.appendChild(h("div", { class: "list-item person-led" },
-          h("div", { class: "list-main" },
-            h("div", { class: "list-title " + (out ? "neg" : "pos") }, out ? "Préstamo" : "Pago"),
-            h("div", { class: "list-sub" }, sub)
-          ),
+        var note = String(t.note == null ? "" : t.note).trim();
+        var main = h("div", { class: "list-main" },
+          h("div", { class: "list-title " + (out ? "neg" : "pos") }, out ? "Préstamo" : "Pago"),
+          h("div", { class: "list-sub" }, sub)
+        );
+        var row = h("div", { class: "list-item person-led" },
+          main,
           h("div", { class: "list-amount " + (out ? "neg" : "pos") }, (out ? "−" : "+") + U.money(Math.abs(t.amount || 0)))
-        ));
+        );
+        if (note) {
+          var noteEl = h("div", { class: "person-led-note" }, note);
+          main.appendChild(noteEl);
+          row.classList.add("tappable");
+          row.setAttribute("role", "button");
+          row.setAttribute("tabindex", "0");
+          row.setAttribute("aria-expanded", "false");
+          var toggle = function () {
+            var open = noteEl.classList.toggle("open");
+            row.setAttribute("aria-expanded", open ? "true" : "false");
+          };
+          row.addEventListener("click", toggle);
+          row.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+          });
+        }
+        hist.appendChild(row);
       });
     }
     wrap.appendChild(hist);

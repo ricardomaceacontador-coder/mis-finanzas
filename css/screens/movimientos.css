@@ -130,3 +130,5 @@
 .mv-help { margin-top: 6px; font-size: 13px; color: var(--muted); }
 .mv-conf-head { margin-bottom: 4px; }
 .mv-delete { color: var(--red); margin-top: 6px; }
+
+.mv-panel-head .row { flex-wrap: nowrap; flex-shrink: 0; }

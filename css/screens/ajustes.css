@@ -138,3 +138,5 @@ button.aj-row:active, .aj-row.tappable:active { background: var(--soft); }
 }
 .aj-step .aj-ico { background: var(--card); }
 .aj-step-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+
+/* Reportes: reutiliza .aj-card y .aj-row */

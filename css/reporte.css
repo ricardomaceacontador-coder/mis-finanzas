@@ -1,0 +1,45 @@
+/*
+ * reporte.css: hoja "Descargar reporte PDF" (js/reporte.js). Prefijo rp-. Solo tokens de base.css (claro/oscuro).
+ * Clases: .rp-form, .rp-chips, .rp-dates, .rp-toggles > .rp-toggle (.rp-toggle-text + .rp-switch),
+ *         .rp-error, .rp-preview (.rp-count, .rp-row, .rp-val), .rp-actions, .rp-btn-ic
+ */
+
+.rp-form .label { margin-top: 2px; }
+.rp-chips { margin-bottom: 8px; }
+
+.rp-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.rp-dates .field { margin-bottom: 0; min-width: 0; }
+.rp-date { min-width: 0; }
+
+/* Interruptores */
+.rp-toggles { background: var(--card); border-radius: 18px; padding: 0 16px; box-shadow: var(--shadow-sm); margin-bottom: 8px; }
+.rp-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
+.rp-toggle + .rp-toggle { border-top: 1px solid var(--line); }
+.rp-toggle-text { font-weight: 600; }
+.rp-switch {
+  -webkit-appearance: none; appearance: none;
+  position: relative; flex-shrink: 0; width: 46px; height: 28px; margin: 0;
+  border: 0; border-radius: var(--pill); background: var(--line);
+  cursor: pointer; outline: none; transition: background .15s ease;
+}
+.rp-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--muted); box-shadow: var(--shadow-sm);
+  transition: transform .15s ease, background .15s ease;
+}
+.rp-switch:checked { background: var(--accent); }
+.rp-switch:checked::after { transform: translateX(18px); background: var(--on-accent); }
+.rp-switch:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+.rp-error { color: var(--red); font-size: 13px; font-weight: 600; margin: 8px 4px 0; }
+
+/* Vista previa */
+.rp-preview-label { margin-top: 14px; }
+.rp-preview { padding: 14px 16px; }
+.rp-count { font-weight: 800; margin-bottom: 6px; }
+.rp-row { padding: 4px 0; font-size: 14px; gap: 12px; }
+.rp-val { font-weight: 700; text-align: right; }
+
+.rp-actions .btn-primary { flex: 1.4; }
+.rp-actions .btn-secondary { flex: 1; }
+.rp-btn-ic { display: inline-flex; }

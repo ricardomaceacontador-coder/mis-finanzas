@@ -57,3 +57,7 @@
 .st-sk-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
 .st-sk-toggle { margin: 4px 0 14px; }
 .st-sk .empty { padding: 12px 0 4px; }
+
+.st-pdf { display: flex; justify-content: center; margin: -4px 0 16px; }
+.st-pdf-btn { width: auto; gap: 6px; }
+.st-pdf-btn .ic { flex: none; }

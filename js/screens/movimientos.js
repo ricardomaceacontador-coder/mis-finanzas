@@ -196,6 +196,15 @@ App.screens = App.screens || {};
       onclick: openFilters, html: UI.icon("filter", 20)
     });
 
+    var pdfBtn = h("button", {
+      class: "icon-btn mv-tool", type: "button", "aria-label": "Descargar reporte PDF",
+      html: UI.icon("download", 20),
+      onclick: function () {
+        if (App.reporte && typeof App.reporte.openSheet === "function") App.reporte.openSheet();
+        else UI.toast("Disponible pronto");
+      }
+    });
+
     var activeChips = buildActiveChips();
 
     renderList(listBox);
@@ -203,7 +212,7 @@ App.screens = App.screens || {};
     return h("section", { class: "mv-panel" },
       h("div", { class: "row-between mv-panel-head" },
         h("h2", { class: "mv-panel-title" }, "Transacciones"),
-        h("div", { class: "row gap-8" }, searchBtn, filterBtn)
+        h("div", { class: "row gap-8" }, searchBtn, filterBtn, pdfBtn)
       ),
       searchWrap,
       activeChips,

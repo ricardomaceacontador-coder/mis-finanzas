@@ -368,6 +368,18 @@ App.screens = App.screens || {};
     input.click();
   }
 
+  function buildReports() {
+    return h("div", { class: "aj-card" },
+      navRow({
+        icon: "download", label: "Reporte en PDF", sub: "Movimientos y totales por rango de fechas",
+        onClick: function () {
+          if (App.reporte && typeof App.reporte.openSheet === "function") App.reporte.openSheet();
+          else toast("Disponible pronto");
+        }
+      })
+    );
+  }
+
   function buildBackup() {
     return h("div", { class: "aj-card" },
       navRow({ icon: "download", label: "Exportar datos", sub: "Descarga un archivo .json", onClick: exportData }),
@@ -765,6 +777,8 @@ App.screens = App.screens || {};
       root.appendChild(buildLists());
       root.appendChild(section("Privacidad"));
       root.appendChild(buildPrivacy());
+      root.appendChild(section("Reportes"));
+      root.appendChild(buildReports());
       root.appendChild(section("Copia de seguridad"));
       root.appendChild(buildBackup());
       root.appendChild(section("Zona peligrosa"));

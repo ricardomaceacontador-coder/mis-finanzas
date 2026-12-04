@@ -115,6 +115,12 @@
 .person-led .list-main { min-width: 0; }
 .person-led .list-sub { overflow-wrap: anywhere; }
 .person-led .list-amount { flex-shrink: 0; }
+.person-led-note {
+  margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+.person-led-note.open { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
 
 /* Hojas y formularios */
 .metas-sheet .section-title { margin-top: 18px; }
