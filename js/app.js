@@ -2,7 +2,7 @@ window.App = window.App || {};
 
 /* Arranque, enrutado por hash y barra inferior. Se carga el último. */
 App.NAME = "Mis Finanzas";
-App.VERSION = "1.6.0"; // mantener igual que VERSION en sw.js
+App.VERSION = "1.7.0"; // mantener igual que VERSION en sw.js
 App.screens = App.screens || {};
 
 /*

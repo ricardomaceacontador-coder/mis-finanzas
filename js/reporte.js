@@ -58,8 +58,23 @@ App.reporte = (function () {
       to: validDate(o.to) ? o.to : def.to,
       includeLoans: o.includeLoans !== false,
       includeTransfers: o.includeTransfers !== false,
-      accountId: o.accountId || null
+      accountId: o.accountId || null,
+      // Deudor (solo con préstamos): el reporte se limita a los préstamos de esa persona
+      person: o.includeLoans !== false && personKey(o.person) ? personKey(o.person) : null
     };
+  }
+
+  /** Igual que store.personKey: sin mayúsculas, sin tildes, espacios colapsados. */
+  function personKey(name) {
+    return String(name || "").replace(/\s+/g, " ").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+
+  /** Datos del deudor { key, name, lent, repaid, balance, ... } (totales de todas las fechas) o null. */
+  function personInfo(key) {
+    if (!key) return null;
+    var ps = store().people();
+    for (var i = 0; i < ps.length; i++) if (ps[i].key === key) return ps[i];
+    return null;
   }
 
   /** Texto de error o "" si el rango es válido. */
@@ -79,6 +94,7 @@ App.reporte = (function () {
       var d = String(t.date || "").slice(0, 10);
       if (d < o.from || d > o.to) return;
       if (S.isLoanCategory(t.categoryId) && !o.includeLoans) return;
+      if (o.person && (!S.isLoanCategory(t.categoryId) || personKey(t.person) !== o.person)) return;
       if (t.type === "transfer") {
         if (!o.includeTransfers) return;
         if (o.accountId && t.accountId !== o.accountId && t.toAccountId !== o.accountId) return;
@@ -107,6 +123,8 @@ App.reporte = (function () {
       }
     });
     r.saving = r.income - r.expense;
+    r.pending = r.lent - r.repaid;
+    r.person = o.person ? personInfo(o.person) : null;
     Object.keys(map).forEach(function (id) {
       var c = S.category(id);
       r.byCat.push({ id: id, name: c ? c.name : "Sin categoría", color: c ? c.color : "#8F8579", total: map[id], pct: r.expense > 0 ? map[id] / r.expense * 100 : 0 });
@@ -166,15 +184,17 @@ App.reporte = (function () {
     var s = summaryOf(o, list);
     var name = App.NAME || "Mis Finanzas";
     var rangeTxt = "Del " + fmtShort(o.from) + " al " + fmtShort(o.to);
+    var P = o.person ? (s.person || { name: o.person, lent: 0, repaid: 0, balance: 0 }) : null;
+    var kind = P ? "Reporte de préstamos · " + P.name : "Reporte de movimientos";
 
-    var doc = App.pdf.create({ pageSize: "A4", title: name + " - Reporte de movimientos " + o.from + " a " + o.to });
+    var doc = App.pdf.create({ pageSize: "A4", title: name + " - " + kind + " " + o.from + " a " + o.to });
     var W = doc.width, H = doc.height;
     var M = 40, CW = W - 2 * M, BOTTOM = H - 52;
     var y;
 
     function newPage() {
       doc.addPage();
-      doc.text(name + " — Reporte de movimientos", M, 30, { size: 8, color: MUTED });
+      doc.text(name + " — " + kind, M, 30, { size: 8, color: MUTED });
       doc.text(rangeTxt, W - M, 30, { size: 8, color: MUTED, align: "right" });
       doc.line(M, 36, W - M, 36, { color: GRAY, width: 0.6 });
       y = 56;
@@ -197,11 +217,16 @@ App.reporte = (function () {
 
     /* --- Encabezado --- */
     y = M + 12;
-    doc.text(name + " — Reporte de movimientos", M, y, { font: BOLD, size: 17, color: NAVY });
+    var head = name + " — " + (P ? "Reporte de préstamos" : "Reporte de movimientos");
+    doc.text(head, M, y, { font: BOLD, size: fitSize(head, BOLD, 17, CW, 11), color: NAVY });
     var user = S.get().profile && S.get().profile.name ? String(S.get().profile.name).trim() : "";
     if (user) { y += 17; doc.text("Usuario: " + user, M, y, { size: 10, color: TEXT }); }
     y += 16;
     doc.text(rangeTxt, M, y, { font: BOLD, size: 11, color: TEXT });
+    if (P) {
+      y += 14;
+      doc.text("Deudor: " + P.name, M, y, { font: BOLD, size: 10, color: TEXT });
+    }
     if (o.accountId) {
       y += 14;
       doc.text("Cuenta: " + (accName(o.accountId) || "(cuenta eliminada)"), M, y, { size: 10, color: TEXT });
@@ -214,11 +239,15 @@ App.reporte = (function () {
 
     /* --- Resumen --- */
     var gap = 10, bw = (CW - 2 * gap) / 3, bh = 46;
-    [
+    (P ? [
+      ["Prestado en el período", s.lent, RED],
+      ["Cobrado en el período", s.repaid, GREEN],
+      ["Diferencia del período", s.pending, s.pending > 0 ? RED : GREEN]
+    ] : [
       ["Ingresos", s.income, GREEN],
       ["Gastos", s.expense, RED],
       ["Ahorro (ingresos − gastos)", s.saving, s.saving >= 0 ? GREEN : RED]
-    ].forEach(function (b, i) {
+    ]).forEach(function (b, i) {
       var bx = M + i * (bw + gap);
       doc.rect(bx, y, bw, bh, { fill: BEIGE, stroke: GRAY, lineWidth: 0.6 });
       doc.text(b[0], bx + 10, y + 15, { size: 8.5, color: MUTED });
@@ -226,12 +255,22 @@ App.reporte = (function () {
       doc.text(v, bx + 10, y + 36, { font: BOLD, size: fitSize(v, BOLD, 14, bw - 20, 8), color: b[2] });
     });
     y += bh + 8;
-    if (s.hasLoans) {
+    if (P) {
+      y += 8;
+      doc.text("Total histórico: prestado " + U.money(P.lent) + " · cobrado " + U.money(P.repaid), M, y, { size: 9.5, color: TEXT });
+      y += 15;
+      doc.text("Saldo pendiente actual: " + U.money(Math.max(P.balance, 0)) + (P.balance < 0 ? " (cobrado de más " + U.money(-P.balance) + ")" : ""), M, y, { font: BOLD, size: 10.5, color: P.balance > 0 ? RED : GREEN });
+      y += 14;
+      doc.text("Solo se incluyen los préstamos y cobros de este deudor.", M, y, { size: 8, color: MUTED });
+      y += 14;
+    } else if (s.hasLoans) {
       y += 8;
       doc.text("Préstamos: prestado " + U.money(s.lent) + " · cobrado " + U.money(s.repaid), M, y, { size: 9.5, color: TEXT });
       y += 5;
     }
-    if (o.accountId) {
+    if (P) {
+      /* sin saldos de cuentas ni nota de ingresos/gastos: el reporte es solo del deudor */
+    } else if (o.accountId) {
       if (store().account(o.accountId)) {
         y += 8;
         doc.text("Saldo actual de la cuenta: " + U.money(S.accountBalance(o.accountId)), M, y, { size: 9.5, color: TEXT });
@@ -242,18 +281,20 @@ App.reporte = (function () {
       doc.text("Saldo actual de todas las cuentas: " + U.money(S.netWorth()), M, y, { size: 9.5, color: TEXT });
       y += 5;
     }
-    var notes = [];
-    if (!o.includeLoans) notes.push("sin préstamos");
-    if (!o.includeTransfers) notes.push("sin transferencias");
-    y += 8;
-    doc.text("Ingresos y gastos no incluyen préstamos ni transferencias" + (notes.length ? " · Reporte " + notes.join(" y ") : "") + ".", M, y, { size: 8, color: MUTED });
-    y += 14;
+    if (!P) {
+      var notes = [];
+      if (!o.includeLoans) notes.push("sin préstamos");
+      if (!o.includeTransfers) notes.push("sin transferencias");
+      y += 8;
+      doc.text("Ingresos y gastos no incluyen préstamos ni transferencias" + (notes.length ? " · Reporte " + notes.join(" y ") : "") + ".", M, y, { size: 8, color: MUTED });
+      y += 14;
+    }
 
     if (!s.count) {
       y += 24;
-      doc.text("No hay movimientos en el rango seleccionado.", W / 2, y, { font: BOLD, size: 12, color: MUTED, align: "center" });
+      doc.text(P ? "Este deudor no tiene movimientos en el rango seleccionado." : "No hay movimientos en el rango seleccionado.", W / 2, y, { font: BOLD, size: 12, color: MUTED, align: "center" });
       y += 16;
-      doc.text("Prueba con otras fechas, otra cuenta o activa préstamos y transferencias.", W / 2, y, { size: 9.5, color: MUTED, align: "center" });
+      doc.text(P ? "Prueba con otras fechas u otra cuenta." : "Prueba con otras fechas, otra cuenta o activa préstamos y transferencias.", W / 2, y, { size: 9.5, color: MUTED, align: "center" });
     } else {
       /* --- Gastos por categoría --- */
       if (s.byCat.length) {
@@ -346,7 +387,10 @@ App.reporte = (function () {
   /** Blob "application/pdf". Lanza Error si el rango no es válido. */
   function build(opts) { return makeDoc(norm(opts)).toBlob(); }
 
-  function fileName(o) { return "mis-finanzas_" + o.from + "_a_" + o.to + ".pdf"; }
+  function fileName(o) {
+    var who = o.person ? "_prestamos_" + (o.person.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "deudor") : "";
+    return "mis-finanzas" + who + "_" + o.from + "_a_" + o.to + ".pdf";
+  }
 
   /** Construye y descarga el PDF. Devuelve { blob, filename } o null si falló. */
   function download(opts) {
@@ -408,7 +452,7 @@ App.reporte = (function () {
   function openSheet(opts) {
     var S = store();
     var o0 = norm(opts);
-    var st = { from: o0.from, to: o0.to, includeLoans: o0.includeLoans, includeTransfers: o0.includeTransfers, accountId: o0.accountId, forceCustom: false };
+    var st = { from: o0.from, to: o0.to, includeLoans: o0.includeLoans, includeTransfers: o0.includeTransfers, accountId: o0.accountId, person: o0.person, forceCustom: false };
     var sheet = null;
 
     var presets = [["month", "Este mes"], ["prev", "Mes anterior"], ["last3", "Últimos 3 meses"], ["year", "Este año"], ["custom", "Personalizado"]];
@@ -440,6 +484,18 @@ App.reporte = (function () {
     if (st.accountId && !S.account(st.accountId)) st.accountId = null;
     accSelect.value = st.accountId || "";
     accSelect.addEventListener("change", function () { st.accountId = accSelect.value || null; refresh(); });
+
+    // Deudor: solo visible con "Incluir préstamos" activado y si hay personas con préstamos
+    var people = S.people();
+    var personSelect = h("select", { class: "select", "aria-label": "Deudor" },
+      h("option", { value: "" }, "Todos (reporte completo)"),
+      people.map(function (p) { return h("option", { value: p.key }, p.name); })
+    );
+    if (st.person && !personInfo(st.person)) st.person = null;
+    personSelect.value = st.person || "";
+    personSelect.addEventListener("change", function () { st.person = personSelect.value || null; refresh(); });
+    var personField = h("label", { class: "field" }, h("span", { class: "label" }, "Deudor"), personSelect);
+    var transfersToggle;
 
     function toggle(label, key) {
       var input = h("input", { class: "rp-switch", type: "checkbox", role: "switch", checked: !!st[key] });
@@ -485,6 +541,11 @@ App.reporte = (function () {
       var active = currentPreset();
       presets.forEach(function (p) { chipEls[p[0]].classList.toggle("active", p[0] === active); });
 
+      if (!st.includeLoans) st.person = null;
+      personField.hidden = !st.includeLoans || !people.length;
+      personSelect.value = st.person || "";
+      if (transfersToggle) transfersToggle.hidden = !!st.person; // con deudor no aplican transferencias
+
       var err = validate(st);
       errEl.hidden = !err;
       errEl.textContent = err;
@@ -501,6 +562,12 @@ App.reporte = (function () {
       }
       var s = summary(st);
       preview.appendChild(h("p", { class: "rp-count" }, s.count === 0 ? "Sin movimientos en este rango" : s.count + (s.count === 1 ? " movimiento" : " movimientos")));
+      if (s.person) {
+        preview.appendChild(row("Prestado", U.money(s.lent), "neg"));
+        preview.appendChild(row("Cobrado", U.money(s.repaid), "pos"));
+        preview.appendChild(row("Saldo pendiente actual", U.money(Math.max(s.person.balance, 0)), s.person.balance > 0 ? "neg" : "pos"));
+        return;
+      }
       preview.appendChild(row("Ingresos", U.money(s.income), "pos"));
       preview.appendChild(row("Gastos", U.money(s.expense), "neg"));
       preview.appendChild(row("Ahorro", U.money(s.saving), s.saving >= 0 ? "pos" : "neg"));
@@ -508,7 +575,7 @@ App.reporte = (function () {
     }
 
     function current() {
-      return { from: st.from, to: st.to, includeLoans: st.includeLoans, includeTransfers: st.includeTransfers, accountId: st.accountId };
+      return { from: st.from, to: st.to, includeLoans: st.includeLoans, includeTransfers: st.includeTransfers, accountId: st.accountId, person: st.person };
     }
 
     function onDownload() {
@@ -531,8 +598,9 @@ App.reporte = (function () {
       h("label", { class: "field" }, h("span", { class: "label" }, "Cuenta"), accSelect),
       h("div", { class: "rp-toggles" },
         toggle("Incluir préstamos", "includeLoans"),
-        toggle("Incluir transferencias", "includeTransfers")
+        (transfersToggle = toggle("Incluir transferencias", "includeTransfers"))
       ),
+      personField,
       errEl,
       h("div", { class: "label rp-preview-label" }, "Vista previa"),
       preview,
