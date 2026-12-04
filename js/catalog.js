@@ -1,9 +1,9 @@
 window.App = window.App || {};
 
 /*
- * App.catalog: componente compartido para editar los catálogos (servicios de suscripción y bancos).
+ * App.catalog: componente compartido para editar los catálogos (suscripciones, servicios y bancos).
  *   App.catalog.editSheet(kind, item?) -> Promise<item|null>
- *      kind: "subs" | "banks". Sin item = crear; con item = editar.
+ *      kind: "subs" | "servs" | "banks". Sin item = crear; con item = editar.
  *      Resuelve con el ítem guardado, o null si se cierra sin guardar o se elimina.
  *   App.catalog.cardThemes -> [{ id, label }] (los 7 diseños de tarjeta de los bancos)
  *   App.catalog.palette    -> colores de la paleta
@@ -31,7 +31,7 @@ App.catalog = (function () {
    * editSheet(kind, item?) -> Promise<item|null>
    */
   function editSheet(kind, item) {
-    if (kind !== "subs" && kind !== "banks") return Promise.resolve(null);
+    if (kind !== "subs" && kind !== "servs" && kind !== "banks") return Promise.resolve(null);
     var S = App.store, ui = App.ui;
     var editing = !!(item && item.id);
     var isBank = kind === "banks";

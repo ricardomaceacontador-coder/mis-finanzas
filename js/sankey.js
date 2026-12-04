@@ -29,6 +29,7 @@ App.sankey = (function () {
   var GOLD = "var(--accent-2)";
   var GREY = "#8F8579";
   var SUB_COLORS = ["#8C7CE0", "#6B5B95", "#A99BEA", "#5B4FB3", "#B9AEF0", "#7466C9"];
+  var SERV_COLORS = ["#E08A2E", "#B86B1B", "#F0A85A", "#9C5A14", "#F5C48A", "#CC7A22"];
 
   /* ---------- Medición aproximada de texto (sin DOM) ---------- */
 
@@ -436,7 +437,8 @@ App.sankey = (function () {
       recs.forEach(function (r) { items.push({ label: r.name, value: r.amount }); });
       if (c.value - total > 0) items.push({ label: "Otros " + c.label.toLowerCase(), value: c.value - total, rest: true });
     }
-    items.forEach(function (it, i) { it.color = it.rest ? c.color : SUB_COLORS[i % SUB_COLORS.length]; });
+    var tones = c.id === "servicios" ? SERV_COLORS : SUB_COLORS;
+    items.forEach(function (it, i) { it.color = it.rest ? c.color : tones[i % tones.length]; });
     return items;
   }
 
@@ -448,7 +450,7 @@ App.sankey = (function () {
     return buildFlow({
       income: S.salary(), srcLabel: "Salario", excessLabel: "Exceso", noIncomeLabel: "Sin salario",
       cats: cats, three: true,
-      split: function (c) { return c.id === "suscripciones" ? splitRecurring(c) : null; }
+      split: function (c) { return (c.id === "suscripciones" || c.id === "servicios") ? splitRecurring(c) : null; }
     });
   }
 

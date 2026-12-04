@@ -2,7 +2,7 @@ window.App = window.App || {};
 
 /* Arranque, enrutado por hash y barra inferior. Se carga el último. */
 App.NAME = "Mis Finanzas";
-App.VERSION = "1.7.0"; // mantener igual que VERSION en sw.js
+App.VERSION = "1.8.0"; // mantener igual que VERSION en sw.js
 App.screens = App.screens || {};
 
 /*
@@ -210,7 +210,8 @@ App.theme = (function () {
     if (dotEl) {
       var now = new Date();
       var pending = App.store.recurringForMonth(now.getFullYear(), now.getMonth()).some(function (x) { return x.status === "pending"; });
-      dotEl.hidden = !pending;
+      var overdue = typeof App.store.overdueBills === "function" && App.store.overdueBills().length > 0;
+      dotEl.hidden = !(pending || overdue);
     }
   }
 

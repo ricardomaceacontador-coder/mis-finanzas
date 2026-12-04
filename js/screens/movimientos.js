@@ -247,7 +247,12 @@ App.screens = App.screens || {};
 
     var prev = store.recurringForMonth(y, m - 1);
     var cur = store.recurringForMonth(y, m);
-    var pending = prev.concat(cur).filter(function (x) { return x.status === "pending" && matchRec(x); });
+    var overdue = (typeof store.overdueBills === "function" ? store.overdueBills() : []).filter(matchRec);
+    var overdueKeys = {};
+    overdue.forEach(function (x) { overdueKeys[x.recurring.id + "|" + x.date] = true; });
+    var pending = prev.concat(cur).filter(function (x) {
+      return x.status === "pending" && !overdueKeys[x.recurring.id + "|" + x.date] && matchRec(x);
+    });
     var upcoming = cur.filter(function (x) { return x.status === "upcoming" && matchRec(x); });
 
     var all = store.get().transactions;
@@ -259,7 +264,7 @@ App.screens = App.screens || {};
       })
       .map(function (o) { return o.t; });
 
-    if (!pending.length && !upcoming.length && !txs.length) {
+    if (!overdue.length && !pending.length && !upcoming.length && !txs.length) {
       var hasData = all.length > 0 || prev.length > 0 || cur.length > 0;
       if (hasData && (filtersActive() || query.trim())) {
         box.appendChild(UI.emptyState({ icon: "search", title: "Sin resultados", text: "Prueba con otra búsqueda o quita los filtros." }));
@@ -271,6 +276,14 @@ App.screens = App.screens || {};
         }));
       }
       return;
+    }
+
+    if (overdue.length) {
+      box.appendChild(h("div", { class: "mv-section mv-section-overdue" }, "EN MORA"));
+      groupByDate(overdue, function (x) { return x.date; }).forEach(function (g) {
+        box.appendChild(h("div", { class: "mv-day" }, U.fmtDate(g.date)));
+        g.items.forEach(function (x) { box.appendChild(recCard(x, false, hoy)); });
+      });
     }
 
     if (pending.length) {
@@ -290,7 +303,7 @@ App.screens = App.screens || {};
     }
 
     if (txs.length) {
-      if (pending.length || upcoming.length) box.appendChild(h("div", { class: "mv-section mv-section-history" }, "HISTORIAL"));
+      if (overdue.length || pending.length || upcoming.length) box.appendChild(h("div", { class: "mv-section mv-section-history" }, "HISTORIAL"));
       var visible = txs.slice(0, shown);
       groupByDate(visible, function (t) { return t.date; }).forEach(function (g) {
         box.appendChild(h("div", { class: "mv-day" }, U.fmtDate(g.date)));
@@ -315,12 +328,22 @@ App.screens = App.screens || {};
     if (isUpcoming) {
       var n = U.diffDays(hoy, x.date);
       sub = h("span", { class: "mv-chip" }, n === 1 ? "en 1 día" : "en " + n + " días");
+    } else if (x.status === "overdue") {
+      var days = U.diffDays(x.date, hoy);
+      sub = h("span", { class: "mv-rec-sub overdue" },
+        days > 0 && days <= 31 ? "En mora desde hace " + (days === 1 ? "1 día" : days + " días") : "En mora · vencía " + U.fmtDate(x.date));
+    } else if (x.bill) {
+      sub = h("span", { class: "mv-rec-sub" }, "Hoy toca pagar");
     } else {
       sub = h("span", { class: "mv-rec-sub" }, "Toca para confirmar");
     }
 
-    var attrs = { class: "mv-rec " + (inc ? "inc" : "exp") + (isUpcoming ? " upcoming" : ""), type: "button" };
-    if (!isUpcoming) attrs.onclick = function () { openConfirmRecurring(x); };
+    var isOverdue = x.status === "overdue";
+    var attrs = {
+      class: "mv-rec " + (inc ? "inc" : "exp") + (isUpcoming ? " upcoming" : "") + (isOverdue ? " overdue" : ""),
+      type: "button"
+    };
+    if (!isUpcoming) attrs.onclick = function () { if (x.bill || isOverdue) openPayBill(x); else openConfirmRecurring(x); };
     var el = h("button", attrs,
       h("span", { class: "mv-rec-badge" },
         UI.catBadge(cat, 44),
@@ -361,6 +384,9 @@ App.screens = App.screens || {};
         if (cat && t.note) parts.push(t.note);
       }
       parts.push(accName(t.accountId) || "Sin cuenta");
+      if (t.recurringId && t.period && /^\d{4}-\d{2}$/.test(t.period) && String(t.date).slice(0, 7) !== t.period) {
+        parts.push("pago de " + U.monthName(Number(t.period.slice(0, 4)), Number(t.period.slice(5, 7)) - 1));
+      }
       sub = parts.join(" · ");
       amountEl = h("div", { class: "list-amount " + (inc ? "pos" : "neg") }, inc ? "+" + U.money(t.amount) : U.money(-t.amount));
     }
@@ -486,6 +512,68 @@ App.screens = App.screens || {};
     );
     sheet = UI.sheet({ title: "Confirmar movimiento", content: content });
   }
+
+  /* ---------- Pagar suscripción / servicio ---------- */
+
+  function openPayBill(x) {
+    var r = x.recurring;
+    var store = S();
+    var cat = r.categoryId ? store.category(r.categoryId) : null;
+    var accounts = store.get().accounts;
+    var period = String(x.date).slice(0, 7);
+    var isOverdue = x.status === "overdue";
+
+    var accountId = "";
+    if (accounts.length) accountId = (r.accountId && store.account(r.accountId)) ? r.accountId : accounts[0].id;
+
+    var money = UI.moneyInput({ value: r.amount, color: COLORS.expense });
+
+    var accField = null;
+    if (accounts.length) {
+      accField = h("div", { class: "field" },
+        h("span", { class: "label" }, "Cuenta"),
+        selectEl(accounts.map(function (a) { return { value: a.id, label: a.name }; }), accountId, function (v) { accountId = v; })
+      );
+    }
+
+    var sheet;
+    var content = h("div", {},
+      h("div", { class: "row gap-12 mv-conf-head" },
+        UI.catBadge(cat, 46),
+        h("div", { class: "grow" },
+          h("div", { class: "list-title" }, r.name),
+          h("div", { class: "list-sub" }, (r.categoryId === "suscripciones" ? "Suscripción" : "Servicio") + " · " + U.fmtDate(x.date)),
+          isOverdue ? h("span", { class: "mv-overdue-tag" }, "En mora") : null
+        )
+      ),
+      h("div", { class: "mv-money" }, money),
+      h("div", { class: "mv-pay-help" }, "Pon 0 si este mes no pagas nada"),
+      accField,
+      h("div", { class: "sheet-actions" },
+        h("button", {
+          class: "btn btn-secondary", type: "button",
+          onclick: function () {
+            store.markUnpaid(r.id, period);
+            sheet.close();
+            UI.toast("Queda en mora");
+          }
+        }, "No pagado"),
+        h("button", {
+          class: "btn btn-primary", type: "button",
+          onclick: function () {
+            var amount = money.getValue();
+            if (!(amount >= 0)) amount = 0;
+            store.payRecurring(r.id, period, { amount: amount, accountId: accountId });
+            sheet.close();
+            UI.toast("Pago registrado");
+          }
+        }, "Pagado")
+      )
+    );
+    sheet = UI.sheet({ title: "Pagar " + (r.categoryId === "suscripciones" ? "suscripción" : "servicio"), content: content });
+  }
+
+  App.openPayBill = function (x) { openPayBill(x); };
 
   /* ---------- Formulario (nuevo / editar) ---------- */
 

@@ -2,13 +2,14 @@ window.App = window.App || {};
 App.screens = App.screens || {};
 
 /*
- * Pantalla ONBOARDING: asistente de 9 pasos.
- *   name -> salary -> alquiler -> suscripciones -> transporte -> supermercado -> restaurantes -> summary -> final
+ * Pantalla ONBOARDING: asistente de 10 pasos.
+ *   name -> salary -> alquiler -> suscripciones -> servicios -> transporte -> supermercado -> restaurantes -> summary -> final
  *
- * El estado del asistente (paso, nombre, borradores de importes, suscripciones) vive en variables del
- * módulo, no en el DOM: app.js re-renderiza la pantalla cada vez que cambia el store, y render() siempre
- * repinta desde ese estado. Los importes se guardan en el store al salir de cada paso (Continuar / Confirmar /
- * Atrás); las suscripciones se guardan en cuanto se añade, edita o quita una.
+ * El estado del asistente (paso, nombre, borradores de importes, listas de suscripciones y servicios) vive en
+ * variables del módulo, no en el DOM: app.js re-renderiza la pantalla cada vez que cambia el store, y render()
+ * siempre repinta desde ese estado. Los importes se guardan en el store al salir de cada paso (Continuar /
+ * Confirmar / Atrás); las suscripciones y los servicios (pasos de cuadrícula, configurados en LIST_KIND:
+ * categoría -> catálogo "subs"/"servs") se guardan en cuanto se añade, edita o quita uno.
  */
 (function () {
   var U = App.utils;
@@ -16,8 +17,10 @@ App.screens = App.screens || {};
   var S = App.store;
   var h = U.h;
 
-  var STEPS = ["name", "salary", "alquiler", "suscripciones", "transporte", "supermercado", "restaurantes", "summary", "final"];
-  var BUDGET_CATS = ["alquiler", "suscripciones", "transporte", "supermercado", "restaurantes"];
+  var STEPS = ["name", "salary", "alquiler", "suscripciones", "servicios", "transporte", "supermercado", "restaurantes", "summary", "final"];
+  var BUDGET_CATS = ["alquiler", "suscripciones", "servicios", "transporte", "supermercado", "restaurantes"];
+  // Pasos de cuadrícula (lista de ítems del catálogo con importe): categoría -> tipo de catálogo
+  var LIST_KIND = { suscripciones: "subs", servicios: "servs" };
   var SALARY_DAY = 27;
   var ANNUAL_RATE = 0.07;
 
@@ -35,33 +38,35 @@ App.screens = App.screens || {};
   // el store no puede distinguir ambos casos (0 = sin salario / sin presupuesto), así que tras recargar
   // la página solo cuentan como respondidos los importes > 0.
   var answered = {}; // { salario: bool, alquiler: bool, transporte: bool, ... }
-  var subs = [];     // [{ key, serviceId|null, name, amount, createdAt }]  (key = id del catálogo "subs")
-  var editMode = false; // "Editar lista" de la cuadrícula de suscripciones
+  // { catId: [{ key, serviceId|null, name, amount, day, createdAt }] }  (key = id del catálogo de esa categoría)
+  var lists = { suscripciones: [], servicios: [] };
+  var editMode = false; // "Editar lista" de la cuadrícula
   var finishing = false;
 
   /* ---------- Utilidades ---------- */
 
   function money(n) { return U.money(n); }
 
-  function findSub(key) {
+  function findSub(catId, key) {
+    var subs = lists[catId];
     for (var i = 0; i < subs.length; i++) if (subs[i].key === key) return subs[i];
     return null;
   }
 
-  /** ¿El paso tiene respuesta? Salario/presupuestos: se escribió algo (0 incluido). Suscripciones: hay servicios con importe. */
+  /** ¿El paso tiene respuesta? Salario/presupuestos: se escribió algo (0 incluido). Pasos de lista: hay ítems con importe. */
   function isAnswered(id) {
-    if (id === "suscripciones") return subsTotal() > 0;
+    if (LIST_KIND[id]) return listTotal(id) > 0;
     return !!answered[id];
   }
 
-  function subsTotal() {
-    return subs.reduce(function (a, x) { return a + x.amount; }, 0);
+  function listTotal(catId) {
+    return lists[catId].reduce(function (a, x) { return a + x.amount; }, 0);
   }
 
-  /** Ítem del catálogo "subs" (incluye ocultos) por nombre; para recurrentes antiguos sin serviceId. */
-  function catalogByName(n) {
+  /** Ítem del catálogo de la categoría (incluye ocultos) por nombre; para recurrentes antiguos sin serviceId. */
+  function catalogByName(catId, n) {
     var low = String(n || "").trim().toLowerCase();
-    var list = (S.get().catalogs && S.get().catalogs.subs) || [];
+    var list = (S.get().catalogs && S.get().catalogs[LIST_KIND[catId]]) || [];
     for (var i = 0; i < list.length; i++) if (String(list[i].name).toLowerCase() === low) return list[i];
     return null;
   }
@@ -166,18 +171,20 @@ App.screens = App.screens || {};
       drafts[id] = c ? (c.budget || 0) : 0;
       answered[id] = drafts[id] > 0;
     });
-    subs = [];
-    st.recurring.forEach(function (r) {
-      if (r.type === "expense" && r.categoryId === "suscripciones" && r.active !== false && r.amount > 0) {
-        // Por serviceId; si no lo tiene (recurrente antiguo), por nombre; si tampoco, queda como servicio suelto
-        var item = (r.serviceId && S.catalogItem("subs", r.serviceId)) || catalogByName(r.name);
-        subs.push({
-          key: item ? item.id : "otro:" + U.uid(), serviceId: item ? item.id : null,
-          name: item ? item.name : r.name, amount: r.amount, createdAt: r.createdAt, day: r.dayOfMonth || subDay()
-        });
-      }
+    Object.keys(LIST_KIND).forEach(function (catId) {
+      var subs = lists[catId] = [];
+      st.recurring.forEach(function (r) {
+        if (r.type === "expense" && r.categoryId === catId && r.active !== false && r.amount > 0) {
+          // Por serviceId; si no lo tiene (recurrente antiguo), por nombre; si tampoco, queda como ítem suelto
+          var item = (r.serviceId && S.catalogItem(LIST_KIND[catId], r.serviceId)) || catalogByName(catId, r.name);
+          subs.push({
+            recId: r.id, key: item ? item.id : "otro:" + U.uid(), serviceId: item ? item.id : null,
+            name: item ? item.name : r.name, amount: r.amount, createdAt: r.createdAt, day: r.dayOfMonth || subDay()
+          });
+        }
+      });
+      if (subs.length) drafts[catId] = listTotal(catId);
     });
-    if (subs.length) drafts.suscripciones = subsTotal();
   }
 
   /* ---------- Guardado en el store ---------- */
@@ -209,19 +216,40 @@ App.screens = App.screens || {};
     if (c && (c.budget || 0) !== v) S.setBudget(id, v);
   }
 
-  /** Reemplaza los recurrentes de suscripciones por la lista actual y deja el presupuesto = suma (una sola escritura). */
-  function commitSubs() {
-    var total = subsTotal();
-    drafts.suscripciones = total;
+  /** Reemplaza los recurrentes de la categoría (suscripciones/servicios) por la lista actual y deja el presupuesto = suma (una sola escritura). */
+  function commitList(catId) {
+    var total = listTotal(catId);
+    drafts[catId] = total;
     S.update(function (s) {
-      s.recurring = s.recurring.filter(function (r) { return !(r.type === "expense" && r.categoryId === "suscripciones"); });
-      subs.forEach(function (x) {
-        var rec = { id: U.uid(), type: "expense", name: x.name, amount: x.amount, categoryId: "suscripciones", accountId: "", dayOfMonth: x.day || subDay(), active: true, createdAt: x.createdAt || new Date().toISOString() };
-        if (x.serviceId) rec.serviceId = x.serviceId;
-        s.recurring.push(rec);
+      // Los ítems con recId reutilizan su recurrente (conserva id, accountId, active, unpaid...) para no romper
+      // el vínculo con transacciones ya pagadas; solo se crean los nuevos y se borran los que salieron de la lista.
+      var byId = {};
+      s.recurring.forEach(function (r) {
+        if (r.type === "expense" && r.categoryId === catId) byId[r.id] = r;
       });
+      var kept = {};
+      var fresh = [];
+      lists[catId].forEach(function (x) {
+        var rec = x.recId ? byId[x.recId] : null;
+        if (rec && !kept[rec.id]) {
+          kept[rec.id] = true;
+          rec.name = x.name;
+          rec.amount = x.amount;
+          rec.dayOfMonth = x.day || subDay();
+          if (x.serviceId) rec.serviceId = x.serviceId; else delete rec.serviceId;
+        } else {
+          rec = { id: U.uid(), type: "expense", name: x.name, amount: x.amount, categoryId: catId, accountId: "", dayOfMonth: x.day || subDay(), active: true, createdAt: x.createdAt || new Date().toISOString() };
+          if (x.serviceId) rec.serviceId = x.serviceId;
+          x.recId = rec.id;
+          kept[rec.id] = true;
+          fresh.push(rec);
+        }
+      });
+      s.recurring = s.recurring.filter(function (r) {
+        return !(r.type === "expense" && r.categoryId === catId) || kept[r.id];
+      }).concat(fresh);
       for (var i = 0; i < s.categories.length; i++) {
-        if (s.categories[i].id === "suscripciones") { s.categories[i].budget = total; break; }
+        if (s.categories[i].id === catId) { s.categories[i].budget = total; break; }
       }
     });
   }
@@ -229,7 +257,7 @@ App.screens = App.screens || {};
   function commitCurrent() {
     var k = STEPS[stepIdx];
     if (k === "salary") commitSalary();
-    else if (k !== "suscripciones" && BUDGET_CATS.indexOf(k) >= 0) commitBudget(k);
+    else if (!LIST_KIND[k] && BUDGET_CATS.indexOf(k) >= 0) commitBudget(k);
   }
 
   /* ---------- Navegación ---------- */
@@ -336,9 +364,9 @@ App.screens = App.screens || {};
   function viewBudget(catId) {
     var cat = S.category(catId) || { id: catId, name: catId, icon: "dots", color: "#8F8579" };
     var color = cat.color;
-    var isSubs = catId === "suscripciones";
+    var isList = !!LIST_KIND[catId];
 
-    // Fila superior de iconos: salario + las 5 categorías
+    // Fila superior de iconos: salario + las categorías de presupuesto
     var amtLabel = null;
     var cats = h("div", { class: "ob-cats" });
     ["salario"].concat(BUDGET_CATS).forEach(function (id, i) {
@@ -398,14 +426,14 @@ App.screens = App.screens || {};
       UI.catBadge(cat, 48),
       h("div", { class: "grow" },
         h("div", { class: "ob-card-name" }, cat.name),
-        h("div", { class: "ob-card-sub" }, isSubs ? "Monto mensual" : "Presupuesto mensual")
+        h("div", { class: "ob-card-sub" }, isList ? "Monto mensual" : "Presupuesto mensual")
       )
     );
     var card = h("div", { class: "card ob-card" }, header);
 
-    if (isSubs) {
-      card.appendChild(h("div", { class: "ob-subs-total", style: "color:" + color }, money(subsTotal()) + " al mes"));
-      card.appendChild(buildGrid(color));
+    if (isList) {
+      card.appendChild(h("div", { class: "ob-subs-total", style: "color:" + color }, money(listTotal(catId)) + " al mes"));
+      card.appendChild(buildGrid(catId, color));
     } else {
       var mi = amountInput({
         value: answered[catId] ? (drafts[catId] || 0) : null, color: color,
@@ -434,55 +462,56 @@ App.screens = App.screens || {};
   /* ---------- Suscripciones: cuadrícula del catálogo + hoja de precio ---------- */
 
   /** Ítems a mostrar: el catálogo visible + servicios con importe cuyo ítem ya no está visible (ocultos o sueltos). */
-  function gridItems() {
-    var items = S.catalog("subs").slice();
+  function gridItems(catId) {
+    var kind = LIST_KIND[catId];
+    var items = S.catalog(kind).slice();
     var seen = {};
     items.forEach(function (i) { seen[i.id] = true; });
-    subs.forEach(function (x) {
+    lists[catId].forEach(function (x) {
       if (seen[x.key]) return;
-      var it = x.serviceId ? S.catalogItem("subs", x.serviceId) : null;
+      var it = x.serviceId ? S.catalogItem(kind, x.serviceId) : null;
       items.push(it || { id: x.key, name: x.name, color: colorFor(x.name), logo: null, logoKind: null, orphan: true });
     });
     return items;
   }
 
-  function removeFromList(item) {
+  function removeFromList(catId, item) {
     UI.confirm(
       item.builtin ? "¿Quitar «" + item.name + "» de la lista? Podrás volver a mostrarlo con «Restaurar servicios»." : "¿Eliminar «" + item.name + "» de la lista?",
       { okLabel: item.builtin ? "Quitar" : "Eliminar", danger: true }
     ).then(function (ok) {
       if (!ok) return;
-      var had = !!findSub(item.id);
-      if (had) subs = subs.filter(function (x) { return x.key !== item.id; });
-      if (!item.orphan) S.removeCatalogItem("subs", item.id);
-      if (had) commitSubs();
+      var had = !!findSub(catId, item.id);
+      if (had) lists[catId] = lists[catId].filter(function (x) { return x.key !== item.id; });
+      if (!item.orphan) S.removeCatalogItem(LIST_KIND[catId], item.id);
+      if (had) commitList(catId);
       paint();
     });
   }
 
-  function editItem(item) {
-    App.catalog.editSheet("subs", item).then(function (res) {
-      var sub = findSub(item.id);
+  function editItem(catId, item) {
+    App.catalog.editSheet(LIST_KIND[catId], item).then(function (res) {
+      var sub = findSub(catId, item.id);
       if (sub) {
-        var cur = S.catalogItem("subs", item.id);
+        var cur = S.catalogItem(LIST_KIND[catId], item.id);
         if (res) sub.name = res.name;                       // renombrado: el recurrente sigue al catálogo
-        else if (!cur || cur.hidden) subs = subs.filter(function (x) { return x !== sub; }); // eliminado desde la hoja
+        else if (!cur || cur.hidden) lists[catId] = lists[catId].filter(function (x) { return x !== sub; }); // eliminado desde la hoja
         else return paint();
-        commitSubs();
+        commitList(catId);
       }
       paint();
     });
   }
 
-  function buildGrid(color) {
+  function buildGrid(catId, color) {
     var wrap = h("div", { class: "ob-subs" });
-    var hiddenCount = ((S.get().catalogs && S.get().catalogs.subs) || []).filter(function (x) { return x.builtin && x.hidden; }).length;
+    var hiddenCount = ((S.get().catalogs && S.get().catalogs[LIST_KIND[catId]]) || []).filter(function (x) { return x.builtin && x.hidden; }).length;
 
     var bar = h("div", { class: "ob-grid-bar" },
       h("button", { class: "ob-link", type: "button", onclick: function () { editMode = !editMode; paint(); } }, editMode ? "Listo" : "Editar lista"),
       hiddenCount ? h("button", {
         class: "ob-link ob-link-soft", type: "button",
-        onclick: function () { S.restoreCatalog("subs"); UI.toast("Servicios restaurados"); paint(); }
+        onclick: function () { S.restoreCatalog(LIST_KIND[catId]); UI.toast("Servicios restaurados"); paint(); }
       }, "Restaurar servicios") : null
     );
     wrap.appendChild(bar);
@@ -490,14 +519,14 @@ App.screens = App.screens || {};
     var grid = h("div", { class: "ob-grid" });
 
     function tile(item) {
-      var sub = findSub(item.id);
+      var sub = findSub(catId, item.id);
       var btn = h("button", {
         class: "ob-tile" + (sub ? " sel" : ""), type: "button",
         style: sub ? "border-color:" + color : null,
         onclick: function () {
-          if (!editMode) openPriceSheet(item, color);
-          else if (item.orphan) openPriceSheet(item, color);
-          else editItem(item);
+          if (!editMode) openPriceSheet(catId, item, color);
+          else if (item.orphan) openPriceSheet(catId, item, color);
+          else editItem(catId, item);
         }
       },
         UI.brandBadge(item, 48),
@@ -507,19 +536,19 @@ App.screens = App.screens || {};
       );
       var x = editMode ? h("button", {
         class: "ob-tile-x", type: "button", "aria-label": "Quitar " + item.name + " de la lista",
-        html: UI.icon("close", 14), onclick: function () { removeFromList(item); }
+        html: UI.icon("close", 14), onclick: function () { removeFromList(catId, item); }
       }) : null;
       return h("div", { class: "ob-tile-wrap" }, btn, x);
     }
 
-    gridItems().forEach(function (it) { grid.appendChild(tile(it)); });
+    gridItems(catId).forEach(function (it) { grid.appendChild(tile(it)); });
 
     // Siempre al final: crear un servicio nuevo (nombre, color e imagen) y pedir su precio
     grid.appendChild(h("div", { class: "ob-tile-wrap" },
       h("button", {
         class: "ob-tile ob-tile-new", type: "button",
         onclick: function () {
-          App.catalog.editSheet("subs").then(function (it) { if (it) openPriceSheet(it, color); });
+          App.catalog.editSheet(LIST_KIND[catId]).then(function (it) { if (it) openPriceSheet(catId, it, color); });
         }
       },
         h("span", { class: "ob-tile-plus", html: UI.icon("plus", 22) }),
@@ -533,10 +562,10 @@ App.screens = App.screens || {};
   }
 
   /** Hoja para fijar/editar el precio mensual de un servicio del catálogo. Un servicio suelto (antiguo, sin catálogo) pide también el nombre. */
-  function openPriceSheet(item, color) {
+  function openPriceSheet(catId, item, color) {
     var key = item.id;
     var orphan = !!item.orphan;
-    var ex = findSub(key);
+    var ex = findSub(catId, key);
     var sh = null;
 
     var nameIn = orphan ? h("input", {
@@ -575,17 +604,17 @@ App.screens = App.screens || {};
       if (!date) { UI.toast("Indica la fecha del próximo pago"); return; }
       var day = U.parseDate(date).getDate();
       var created = createdAtFor(date);
-      var found = findSub(key);
+      var found = findSub(catId, key);
       if (found) { found.name = nm; found.amount = amt; found.day = day; found.createdAt = created; }
-      else subs.push({ key: key, serviceId: orphan ? null : key, name: nm, amount: amt, day: day, createdAt: created });
+      else lists[catId].push({ key: key, serviceId: orphan ? null : key, name: nm, amount: amt, day: day, createdAt: created });
       if (sh) sh.close();
-      commitSubs();
+      commitList(catId);
       paint();
     }
     function remove() {
-      subs = subs.filter(function (x) { return x.key !== key; });
+      lists[catId] = lists[catId].filter(function (x) { return x.key !== key; });
       if (sh) sh.close();
-      commitSubs();
+      commitList(catId);
       paint();
     }
 

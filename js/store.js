@@ -18,6 +18,7 @@ App.store = (function () {
       { id: "salario",       name: "Salario",       icon: "cash",   color: "#2E7D4F", kind: "income",  budget: 0 },
       { id: "alquiler",      name: "Alquiler",      icon: "home",   color: "#8B6914", kind: "expense", budget: 0 },
       { id: "suscripciones", name: "Suscripciones", icon: "tv",     color: "#8C7CE0", kind: "expense", budget: 0 },
+      { id: "servicios",     name: "Servicios",     icon: "bolt",   color: "#E08A2E", kind: "expense", budget: 0 },
       { id: "transporte",    name: "Transporte",    icon: "car",    color: "#0B5CAB", kind: "expense", budget: 0 },
       { id: "supermercado",  name: "Supermercado",  icon: "cart",   color: "#1FA896", kind: "expense", budget: 0 },
       { id: "restaurantes",  name: "Restaurantes",  icon: "fork",   color: "#C8694E", kind: "expense", budget: 0 },
@@ -47,9 +48,36 @@ App.store = (function () {
     });
   }
 
-  /* ---------- Catálogos (suscripciones y bancos) ---------- */
+  /** Migración: si falta la categoría "servicios", se inserta tras "suscripciones" (o al final). */
+  function ensureServiciosCategory(s) {
+    for (var i = 0; i < s.categories.length; i++) if (s.categories[i] && s.categories[i].id === "servicios") return;
+    var dc = null;
+    defaultCategories().forEach(function (c) { if (c.id === "servicios") dc = c; });
+    var pos = -1;
+    for (var j = 0; j < s.categories.length; j++) if (s.categories[j] && s.categories[j].id === "suscripciones") { pos = j; break; }
+    if (pos < 0) s.categories.push(dc);
+    else s.categories.splice(pos + 1, 0, dc);
+  }
 
-  var CATALOG_KINDS = ["subs", "banks"];
+  // Categorías de pagos periódicos ("bill"): suscripciones y servicios
+  var BILL_CATS = ["suscripciones", "servicios"];
+  function isBillCategory(id) { return BILL_CATS.indexOf(id) >= 0; }
+
+  /* ---------- Catálogos (suscripciones, servicios y bancos) ---------- */
+
+  var CATALOG_KINDS = ["subs", "servs", "banks"];
+
+  // [id, nombre, color] (sin logo)
+  var SERVS_BUILTIN = [
+    ["energia",        "Energía",        "#F2B705"],
+    ["agua",           "Agua",           "#2B8FD6"],
+    ["gas",            "Gas natural",    "#E0702E"],
+    ["internet",       "Internet",       "#6B5BD6"],
+    ["movil",          "Plan móvil",     "#1FA896"],
+    ["television",     "Televisión",     "#C8694E"],
+    ["administracion", "Administración", "#8B6914"],
+    ["aseo",           "Aseo",           "#5E9E3A"]
+  ];
 
   // [id, nombre, color de marca, logo mono (archivo en assets/logos sin .svg) o null]
   var SUBS_BUILTIN = [
@@ -102,6 +130,11 @@ App.store = (function () {
         };
       });
     }
+    if (kind === "servs") {
+      return SERVS_BUILTIN.map(function (r) {
+        return { id: r[0], name: r[1], color: r[2], logo: null, logoKind: null, builtin: true, hidden: false };
+      });
+    }
     return BANKS_BUILTIN.map(function (r) {
       return {
         id: r[0], name: r[1], color: r[2], logo: null, logoKind: null,
@@ -110,7 +143,7 @@ App.store = (function () {
     });
   }
 
-  function builtinCatalogs() { return { subs: builtinList("subs"), banks: builtinList("banks") }; }
+  function builtinCatalogs() { return { subs: builtinList("subs"), servs: builtinList("servs"), banks: builtinList("banks") }; }
 
   /**
    * Garantiza state.catalogs: crea el objeto si falta (migración), repara ítems inválidos,
@@ -235,6 +268,7 @@ App.store = (function () {
     });
     if (!s.categories.length) s.categories = d.categories;
     ensureLoanCategories(s);
+    ensureServiciosCategory(s);
     syncCatalogs(s);
     s.settings = normSettings(s.settings);
     return s;
@@ -466,7 +500,12 @@ App.store = (function () {
     return c ? (c.budget || 0) : 0;
   }
 
-  /** Recurrentes activos del mes m (0-11) con su estado: confirmed | pending | upcoming. */
+  /**
+   * Recurrentes activos del mes m (0-11) con su estado: confirmed | pending | upcoming | overdue.
+   * La transacción del mes se busca por (t.period || mes de t.date). Cada ítem: { recurring, date, status,
+   * transactionId, bill, paidDate }. "overdue" solo en gastos de categoría bill (suscripciones/servicios):
+   * fecha ya pasada sin pagar, o la de hoy si el recurrente la marcó en r.unpaid.
+   */
   function recurringForMonth(y, m) {
     var p = monthPrefix(y, m);
     var dim = U.daysInMonth(y, m);
@@ -479,7 +518,7 @@ App.store = (function () {
       var tx = null;
       for (var i = 0; i < state.transactions.length; i++) {
         var t = state.transactions[i];
-        if (t.recurringId === r.id && U.ym(t.date) === p) { tx = t; break; }
+        if (t.recurringId === r.id && (t.period || U.ym(t.date)) === p) { tx = t; break; }
       }
       if (!tx && r.createdAt) {
         var cd = new Date(r.createdAt);
@@ -489,8 +528,15 @@ App.store = (function () {
           if (p === cDate.slice(0, 7) && date < cDate) return;
         }
       }
-      var status = tx ? "confirmed" : (date <= hoy ? "pending" : "upcoming");
-      list.push({ recurring: r, date: date, status: status, transactionId: tx ? tx.id : null });
+      var bill = r.type === "expense" && isBillCategory(r.categoryId);
+      var status;
+      if (tx) status = "confirmed";
+      else if (bill) {
+        if (date < hoy) status = "overdue";
+        else if (date === hoy) status = (Array.isArray(r.unpaid) && r.unpaid.indexOf(p) >= 0) ? "overdue" : "pending";
+        else status = "upcoming";
+      } else status = date <= hoy ? "pending" : "upcoming";
+      list.push({ recurring: r, date: date, status: status, transactionId: tx ? tx.id : null, bill: bill, paidDate: tx ? tx.date : null });
     });
     list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     return list;
@@ -514,6 +560,7 @@ App.store = (function () {
     };
     var person = cleanPerson(t.person);
     if (person) out.person = person;
+    if (typeof t.period === "string" && /^\d{4}-\d{2}$/.test(t.period)) out.period = t.period; // mes al que corresponde el pago de un recurrente
     return out;
   }
 
@@ -561,7 +608,7 @@ App.store = (function () {
     var p = U.ym(date);
     for (var i = 0; i < state.transactions.length; i++) {
       var t = state.transactions[i];
-      if (t.recurringId === recurringId && U.ym(t.date) === p) return t;
+      if (t.recurringId === recurringId && (t.period || U.ym(t.date)) === p) return t;
     }
     var accId = r.accountId || (state.accounts.length ? state.accounts[0].id : "");
     return addTransaction({
@@ -571,8 +618,66 @@ App.store = (function () {
       categoryId: r.categoryId,
       accountId: accId,
       note: r.name,
-      recurringId: r.id
+      recurringId: r.id,
+      period: p
     });
+  }
+
+  /**
+   * Registra el pago real de un recurrente para el mes `period` ("YYYY-MM"). opts: { amount, accountId, date }.
+   * Si ya hay transacción para ese period, la devuelve. amount 0 se permite (undefined usa r.amount);
+   * date por defecto hoy (fecha real del pago). Quita period de r.unpaid.
+   */
+  function payRecurring(recurringId, period, opts) {
+    var r = recurringItem(recurringId);
+    if (!r || !/^\d{4}-\d{2}$/.test(String(period || ""))) return null;
+    opts = opts || {};
+    for (var i = 0; i < state.transactions.length; i++) {
+      var t = state.transactions[i];
+      if (t.recurringId === recurringId && (t.period || U.ym(t.date)) === period) return t;
+    }
+    var tx = normTx({
+      type: r.type,
+      amount: opts.amount === undefined || opts.amount === null ? r.amount : opts.amount,
+      date: opts.date || U.today(),
+      categoryId: r.categoryId,
+      accountId: opts.accountId || r.accountId || (state.accounts.length ? state.accounts[0].id : ""),
+      note: r.name,
+      recurringId: r.id,
+      period: period
+    });
+    update(function (s) {
+      s.transactions.push(tx);
+      var rr = findById(s.recurring, recurringId);
+      if (rr && Array.isArray(rr.unpaid)) rr.unpaid = rr.unpaid.filter(function (x) { return x !== period; });
+    });
+    return findById(state.transactions, tx.id);
+  }
+
+  /** Marca el mes `period` del recurrente como "no pagado" (cuenta como vencido aunque sea hoy). Sin duplicar. */
+  function markUnpaid(recurringId, period) {
+    var r = recurringItem(recurringId);
+    if (!r || !/^\d{4}-\d{2}$/.test(String(period || ""))) return null;
+    update(function (s) {
+      var rr = findById(s.recurring, recurringId);
+      if (!Array.isArray(rr.unpaid)) rr.unpaid = [];
+      if (rr.unpaid.indexOf(period) < 0) rr.unpaid.push(period);
+    });
+    return recurringItem(recurringId);
+  }
+
+  /** Pagos vencidos (status "overdue") desde 12 meses atrás hasta el mes actual, por fecha asc. */
+  function overdueBills() {
+    var now = new Date();
+    var out = [];
+    for (var k = 12; k >= 0; k--) {
+      var d = new Date(now.getFullYear(), now.getMonth() - k, 1);
+      recurringForMonth(d.getFullYear(), d.getMonth()).forEach(function (it) {
+        if (it.status === "overdue") out.push(it);
+      });
+    }
+    out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return out;
   }
 
   /* ---------- Cuentas ---------- */
@@ -691,7 +796,8 @@ App.store = (function () {
       active: r.active !== false,
       createdAt: r.createdAt || new Date().toISOString()
     };
-    if (r.serviceId) rec.serviceId = r.serviceId; // id del servicio en catalogs.subs (opcional)
+    if (r.serviceId) rec.serviceId = r.serviceId; // id del servicio en catalogs.subs o catalogs.servs (opcional)
+    if (Array.isArray(r.unpaid)) rec.unpaid = r.unpaid.slice(); // meses ("YYYY-MM") marcados como no pagados
     return addTo("recurring", rec);
   }
 
@@ -699,6 +805,7 @@ App.store = (function () {
     patch = Object.assign({}, patch);
     if ("amount" in patch) patch.amount = intAmount(patch.amount);
     if ("dayOfMonth" in patch) patch.dayOfMonth = Math.min(31, Math.max(1, Math.round(Number(patch.dayOfMonth) || 1)));
+    if ("unpaid" in patch && !Array.isArray(patch.unpaid)) delete patch.unpaid; // unpaid solo se conserva si es array
     return patchIn("recurring", id, patch);
   }
 
@@ -790,7 +897,7 @@ App.store = (function () {
 
   function validKind(kind) { return CATALOG_KINDS.indexOf(kind) >= 0; }
 
-  /** Ítems visibles (sin hidden) del catálogo "subs" o "banks". */
+  /** Ítems visibles (sin hidden) del catálogo "subs", "servs" o "banks". */
   function catalog(kind) {
     if (!validKind(kind)) return [];
     return state.catalogs[kind].filter(function (x) { return !x.hidden; });
@@ -886,13 +993,13 @@ App.store = (function () {
   /**
    * Reglas simples (lo usan onboarding y stats):
    *  - remaining = salario - presupuesto asignado; keepPct = remaining / salario
-   *  - fixed = alquiler + suscripciones; peso sobre el salario
+   *  - fixed = alquiler + suscripciones + servicios; peso sobre el salario
    *  - score 0-100: base 40 + ahorro (hasta 30) + gastos fijos (hasta 12)
    *                 + colchón para imprevistos (6) + metas (6) + presupuesto repartido (6)
    */
   function analysis() {
     var sal = salary();
-    var fixed = fixedFor("alquiler") + fixedFor("suscripciones");
+    var fixed = fixedFor("alquiler") + fixedFor("suscripciones") + fixedFor("servicios");
     var budgeted = budgetTotal();
     var remaining = sal - budgeted;
     var keepPct = sal > 0 ? Math.round(remaining / sal * 100) : 0;
@@ -920,13 +1027,13 @@ App.store = (function () {
       else if (keepPct >= 0) { score += 4; warnings.push({ title: "Poco margen de ahorro", text: "Conservas el " + keepPct + "% de tu salario; casi todo está asignado." }); }
       else { score -= 20; warnings.push({ title: "Te pasas del salario", text: "Tu presupuesto supera tu salario en " + U.money(-remaining) + " al mes." }); }
 
-      // Peso de los gastos fijos (alquiler + suscripciones)
+      // Peso de los gastos fijos (alquiler + suscripciones + servicios)
       var fp = Math.round(fixedPct * 100);
-      if (fixedPct <= 0.4) { score += 12; strengths.push({ title: "Gastos fijos ligeros", text: "Alquiler y suscripciones suman el " + fp + "% de tu salario." }); }
+      if (fixedPct <= 0.4) { score += 12; strengths.push({ title: "Gastos fijos ligeros", text: "Alquiler, suscripciones y servicios suman el " + fp + "% de tu salario." }); }
       else if (fixedPct <= 0.55) { score += 6; }
       else {
         if (fixedPct > 0.65) score -= 10;
-        warnings.push({ title: "Gastos fijos pesados", text: "Alquiler y suscripciones suman el " + fp + "% de tu salario (" + U.money(fixed) + ")." });
+        warnings.push({ title: "Gastos fijos pesados", text: "Alquiler, suscripciones y servicios suman el " + fp + "% de tu salario ("+ U.money(fixed) + ")." });
       }
 
       // Colchón para imprevistos
@@ -996,6 +1103,10 @@ App.store = (function () {
     salary: salary,
     recurringForMonth: recurringForMonth,
     confirmRecurring: confirmRecurring,
+    isBillCategory: isBillCategory,
+    payRecurring: payRecurring,
+    markUnpaid: markUnpaid,
+    overdueBills: overdueBills,
     addTransaction: addTransaction,
     updateTransaction: updateTransaction,
     deleteTransaction: deleteTransaction,

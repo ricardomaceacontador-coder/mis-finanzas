@@ -61,6 +61,8 @@
   --green-soft: #DDEFE4;
   --red: #B23A3A;
   --red-soft: #F4DDDA;
+  --warn: #D9A400;
+  --warn-soft: #FBF0C8;
   --on-danger: #FFFFFF;
   --chart-grid: #E6E6E0;
 
@@ -93,6 +95,8 @@
   --green-soft: #12332A;
   --red: #E37B7B;
   --red-soft: #3A1F2A;
+  --warn: #F2C230;
+  --warn-soft: #3A3014;
   --on-danger: #1F0A0A;
   --chart-grid: #1C3250;
 

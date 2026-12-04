@@ -55,6 +55,10 @@
 .pr-dot.hollow { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 .pr-dot.exp.hollow { color: var(--red); }
 .pr-dot.inc.hollow { color: var(--green); }
+.pr-dot.warn { background: var(--warn, #D9A400); }
+.pr-day.overdue { box-shadow: inset 0 0 0 2px var(--warn-soft, rgba(217, 164, 0, .35)); }
+.pr-day.overdue.sel { box-shadow: none; }
+.pr-warn { color: var(--warn, #D9A400); }
 .pr-day.sel .pr-dot.exp:not(.hollow) { background: #FFB4A0; }
 .pr-day.sel .pr-dot.inc:not(.hollow) { background: #A8E6C0; }
 

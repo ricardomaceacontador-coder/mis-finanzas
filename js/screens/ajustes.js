@@ -298,6 +298,8 @@ App.screens = App.screens || {};
     return h("div", { class: "aj-card" },
       buildCatalog("subs", "Suscripciones"),
       h("div", { style: "border-top:1px solid var(--line)" }),
+      buildCatalog("servs", "Servicios"),
+      h("div", { style: "border-top:1px solid var(--line)" }),
       buildCatalog("banks", "Bancos"));
   }
 

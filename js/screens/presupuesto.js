@@ -77,7 +77,8 @@ App.screens = App.screens || {};
       else if (t.type === "expense") mark(t.date, "exp", false);
     });
     recs.forEach(function (x) {
-      if (x.status !== "confirmed") mark(x.date, x.recurring.type === "income" ? "inc" : "exp", true);
+      if (x.status === "overdue") mark(x.date, "warn", false);
+      else if (x.status !== "confirmed") mark(x.date, x.recurring.type === "income" ? "inc" : "exp", true);
     });
 
     var grid = h("div", { class: "pr-grid" });
@@ -88,13 +89,14 @@ App.screens = App.screens || {};
         var date = prefix + U.pad(day);
         var m = marks[date] || {};
         var dots = h("span", { class: "pr-dots" });
+        if (m.warn) dots.appendChild(h("i", { class: "pr-dot warn" }));
         if (m.exp) dots.appendChild(h("i", { class: "pr-dot exp" }));
         if (m.inc) dots.appendChild(h("i", { class: "pr-dot inc" }));
-        if (!m.exp && m.expH) dots.appendChild(h("i", { class: "pr-dot exp hollow" }));
+        if (!m.warn && !m.exp && m.expH) dots.appendChild(h("i", { class: "pr-dot exp hollow" }));
         if (!m.inc && m.incH) dots.appendChild(h("i", { class: "pr-dot inc hollow" }));
         grid.appendChild(h("button", {
           type: "button",
-          class: "pr-day" + (date === hoy ? " today" : "") + (date === selDay ? " sel" : ""),
+          class: "pr-day" + (date === hoy ? " today" : "") + (date === selDay ? " sel" : "") + (m.warn ? " overdue" : ""),
           "aria-label": U.fmtDate(date),
           "aria-pressed": date === selDay ? "true" : "false",
           onclick: function () { selDay = selDay === date ? null : date; App.render(); }
@@ -127,6 +129,10 @@ App.screens = App.screens || {};
       }
       var acc = store().account(t.accountId);
       var sub = (cat && t.type !== "transfer" ? cat.name : "") + (acc ? (cat && t.type !== "transfer" ? " · " : "") + acc.name : "");
+      if (t.period && t.date && t.period !== t.date.slice(0, 7)) {
+        var pp = t.period.split("-");
+        sub += (sub ? " · " : "") + "pago de " + U.monthName(Number(pp[0]), Number(pp[1]) - 1).toLowerCase();
+      }
       items.push(h("div", { class: "list-item" }, badge,
         h("div", { class: "list-main" }, h("div", { class: "list-title" }, title), sub ? h("div", { class: "list-sub" }, sub) : null),
         h("div", { class: "list-amount " + cls }, sign + U.money(t.amount).replace("−", ""))));
@@ -136,11 +142,22 @@ App.screens = App.screens || {};
       var r = x.recurring;
       var cat = store().category(r.categoryId);
       var inc = r.type === "income";
-      items.push(h("div", { class: "list-item" }, UI.catBadge(cat, 38),
+      var overdue = x.status === "overdue";
+      var payable = !!x.bill && (overdue || x.status === "pending");
+      var subTxt, subCls = "list-sub";
+      if (overdue) {
+        subTxt = "En mora · " + (r.categoryId === "servicios" ? "Servicio" : "Suscripción");
+        subCls += " pr-warn";
+      } else if (x.bill && x.status === "pending") subTxt = "Hoy toca pagar";
+      else subTxt = (x.status === "pending" ? "Por validar" : "Previsto") + " · recurrente";
+      items.push(h("div", {
+        class: "list-item" + (payable ? " tappable" : ""),
+        onclick: payable ? function () { if (App.openPayBill) App.openPayBill(x); } : null
+      }, UI.catBadge(cat, 38),
         h("div", { class: "list-main" },
           h("div", { class: "list-title" }, r.name),
-          h("div", { class: "list-sub" }, (x.status === "pending" ? "Por validar" : "Previsto") + " · recurrente")),
-        h("div", { class: "list-amount pr-planned " + (inc ? "pos" : "neg") }, (inc ? "+" : "−") + U.money(r.amount))));
+          h("div", { class: subCls }, subTxt)),
+        h("div", { class: "list-amount " + (overdue ? "pr-warn" : "pr-planned " + (inc ? "pos" : "neg")) }, (inc ? "+" : "−") + U.money(r.amount))));
     });
 
     if (!items.length) box.appendChild(h("div", { class: "pr-dayempty" }, "Sin movimientos este día."));
@@ -199,7 +216,7 @@ App.screens = App.screens || {};
       var wrap = h("div", {});
       if (!list.length) {
         wrap.appendChild(h("p", { class: "pr-sheet-empty" }, exp
-          ? "Aún no tienes gastos recurrentes. Añade alquiler, suscripciones o cualquier pago que se repita cada mes."
+          ? "Aún no tienes gastos recurrentes. Añade alquiler, suscripciones, servicios o cualquier pago que se repita cada mes."
           : "Aún no tienes ingresos recurrentes. Añade tu salario u otro ingreso mensual."));
       } else {
         var ul = h("div", { class: "list" });
@@ -238,7 +255,7 @@ App.screens = App.screens || {};
       var dayLabel = h("span", { class: "label" }, "Día del mes (1-31)");
       var dayNext = h("div", { class: "pr-day-next" });
       function paintDay() {
-        var subsCat = exp && sel.value === "suscripciones";
+        var subsCat = exp && (store().isBillCategory ? store().isBillCategory(sel.value) : (sel.value === "suscripciones" || sel.value === "servicios"));
         dayLabel.textContent = subsCat ? "Día de pago" : "Día del mes (1-31)";
         var dd = Math.round(Number(day.value));
         dayNext.textContent = subsCat && dd >= 1 && dd <= 31 ? "próximo: " + nextPayShort(dd) : "";

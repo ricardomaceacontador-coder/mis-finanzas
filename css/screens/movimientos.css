@@ -62,7 +62,16 @@
 .mv-list { margin-top: 6px; }
 .mv-section { font-size: 12px; font-weight: 800; letter-spacing: .1em; margin: 20px 4px 4px; }
 .mv-section-pending { color: var(--red); }
+.mv-section-overdue { color: var(--warn); }
 .mv-section-upcoming, .mv-section-history { color: var(--muted); }
+.mv-rec.overdue, .mv-rec.exp.overdue { background: var(--warn-soft); }
+.mv-rec.overdue .mv-dot { background: var(--warn); }
+.mv-rec-sub.overdue { color: var(--warn); font-weight: 700; }
+.mv-overdue-tag {
+  display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: var(--pill);
+  background: var(--warn-soft); color: var(--warn); font-size: 12px; font-weight: 800;
+}
+.mv-pay-help { font-size: 12px; color: var(--muted); text-align: center; margin: -4px 0 12px; }
 .mv-day { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 4px 8px; }
 
 /* ---------- Tarjetas de recurrentes ---------- */
