@@ -1,6 +1,6 @@
 /* Service worker de Mis Finanzas: precache del app shell y funcionamiento sin conexión.
  * Al publicar una versión nueva, cambia VERSION aquí y App.VERSION en js/app.js (deben coincidir). */
-var VERSION = "1.7.0";
+var VERSION = "1.8.0";
 var CACHE = "misfinanzas-v" + VERSION;
 var AVISOS_CACHE = "misfinanzas-avisos"; // snapshot del plan de avisos (lo escribe js/avisos.js)
 
